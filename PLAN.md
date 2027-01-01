@@ -15,14 +15,16 @@ One task at a time, chosen for you, with a realistic view of what fits in your d
 - Time study: Start and Done record real times, which improve each estimate. Times can be corrected.
 - Work and personal hours, calendar events and block-outs decide how much fits.
 - Overload alerts (morning, falling behind, adding a task, days ahead), with a drafted help request to a saved person. Never sent automatically.
-- **Time off** button: stops nudges and removes that time from the forecast. Warns if a deadline no longer fits.
-- Nudges only when the calendar has a gap that fits a task. The chosen daily reminder and overload alerts are separate.
-- Notifications with Start, Skip, Done and Stop buttons, which also appear on a paired Apple Watch.
+- **Time off** button: silences everything (reminders, nudges, overload alerts) and removes that time from the forecast. Warns if a deadline no longer fits.
+- Nudges only when the calendar has a gap that fits a task. Overload alerts are separate.
+- Up to 12 reminder times a day, set by the user.
+- Notifications with Start, Skip, Done and Stop buttons, which also appear on a paired Apple Watch. Skip brings the task back later today.
 - Home Screen and Lock Screen widgets, with buttons.
 - Quick add with Siri and the Action button.
 - Smart typing: "Call Mom Friday 10 min".
 - End-of-day review.
 - Repeating tasks, full task list, recipe book, backup and restore.
+- Style choice, 11 in all: Soup of the Day, Plain, Trail map, Night sky, Bold shapes, Greenhouse, Bookshelf, Coral reef, Record player, Handheld, Blueprint. Soup and Plain are built first. `design/` holds a working web version of all of them.
 
 ## After version 1
 
@@ -30,14 +32,27 @@ One task at a time, chosen for you, with a realistic view of what fits in your d
 - Weekly summary.
 - Seasonal ingredients and decor.
 - Errand mode: group by place. Optional, off by default in Settings.
-- Alternative styles. Same features, different look and collection.
 
 ## Design rules
 
 - Nothing is lost for missing a day. No streaks.
 - The character never speaks.
+- Any day with at least one finished task must look complete. Never show a total, an empty meter or what was missed.
+- The collection shows only what was done. Extra tasks beyond a full scene add a small "+1", never a reset.
+- The kind of task decides the piece that is added, in every style with a scene.
+- The same day looks the same every time. Different days should rarely repeat.
+- Done, next and background must differ by shape, not only color.
 - Tasks stay on the phone.
 - The look and the collection (soups, or something else) are kept separate from the task logic, so styles can be swapped.
+
+## Building notes
+
+- Each style needs three drawings: full scene, Home Screen widget, and a simple one-color glyph for the Lock Screen and tinted widgets.
+- Scenes are Swift drawing functions in `Shared/`, used by the app and the widget.
+- iOS keeps at most 64 pending notifications. Budget: 12 reminders, 8 gap nudges (2 a day for 4 days), 4 overload alerts, 1 renewal warning.
+- During time off, replace each affected daily reminder with weekly ones whose first date is after the break, so they resume without opening the app.
+- Ship the original font files with their license text (SIL Open Font License).
+- Test on the phone before building every style: a custom font, a tinted widget, a Lock Screen widget, and one full time-off cycle.
 
 ## Known limits
 

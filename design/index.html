@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soup of the Day preview</title>
+<meta name="claude:search" content="Working preview of a to-do app that shows one task at a time. Start and finish tasks to drop ingredients into a smiling soup pot, learn how long tasks take, plan your day, take time off and collect soups in a recipe book. Eleven styles to choose from, including a trail map, night sky, greenhouse and plain schedule. Also called a one-task to-do list or gamified task app.">
+<link id="font" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text&family=Mulish:wght@400;500;600;700&display=swap">
+<script src="styles.js"></script>
+<style>
+:root{color-scheme:light;--bg:#f6f1e6;--ink:#3d3a35;--mut:#655e52;--line:#a89c86;--pri:#59674f;--on:#fdfaf2;--sel:#dfe3d3;--field:#fffdf8;--rad:6px;--head:Georgia,serif;--body:system-ui,sans-serif;--hw:400;--warn:#f0dccb;--wink:#5c2a17}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sel);color:var(--ink);font:1rem/1.45 var(--body);overflow:hidden}
+main{height:100%;max-width:480px;max-height:920px;margin:auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+h1,h2,h3{font-family:var(--head);font-weight:var(--hw);margin:0;line-height:1.15;text-wrap:balance}
+h1{font-size:1.75rem;overflow-wrap:anywhere}h2{font-size:1.5625rem}h3{font-size:1.1875rem}
+p{margin:0}
+.scene{flex:1 1000 300px;min-height:96px;position:relative;overflow:hidden}
+.scene>*{position:absolute;inset:0;width:100%;height:100%;display:block}.scene>[hidden]{display:none}
+#rows{overflow:auto;padding:12px 20px}#rows li{border:0;padding:0 0 8px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center}#rows time{font-size:.875rem;color:var(--mut);text-align:right}#rows div{display:flex;justify-content:space-between;gap:10px;border:1.5px solid var(--ink);border-radius:6px;padding:10px 12px;font-weight:600}#rows div span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#rows div span+span{flex:none;font-weight:500;font-size:.875rem}#rows .next div{background:var(--ink);color:var(--bg)}#rows .busy div{background:#e9e9e6;border-color:#e9e9e6;color:#4b4b48}#rows p{padding:6px 0;color:var(--mut);font-size:.9375rem}
+.top{flex:none;padding:14px 22px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.top button{flex:none;padding:8px 16px;font-size:0.9375rem}
+.top p{font-size:0.9375rem;color:var(--mut)}
+.panel{flex:0 1 auto;min-height:0;padding:20px 22px 8px;display:flex;flex-direction:column;gap:12px}
+.txt{flex:0 1 auto;min-height:3.2rem;overflow:auto;display:flex;flex-direction:column;gap:10px}.panel>:not(.txt){flex:none}h1.long{font:600 1.25rem/1.3 var(--body)}h1{font-family:var(--task)!important;font-weight:var(--tw)!important}
+button:active{filter:brightness(.9);transform:scale(.98)}
+h2:focus{outline:0}
+.why{color:var(--mut)}
+button{font:600 1rem/1.2 var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:var(--rad);min-height:46px;padding:8px 10px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.pri{background:var(--pri);border-color:var(--pri);color:var(--on);min-height:56px;font-size:1.125rem;width:100%}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.three button{font-size:clamp(13.5px,3.85vw,15px);font-weight:500;padding:6px 2px}
+button[aria-pressed=true]{background:var(--sel);border:2px solid var(--ink)}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);margin:4px -22px 0;padding:2px 10px 0}
+nav button{border:0;font-size:0.8125rem;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:54px;color:var(--mut)}
+.warn{background:var(--warn);border:0;border-radius:min(var(--rad),14px);text-align:left;font-size:0.9375rem;font-weight:500;line-height:1.35;padding:10px 12px;color:var(--wink)}
+dialog{border:0;padding:22px;width:100%;max-width:480px;max-height:86%;margin:auto auto 0;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#3d3a3588}
+.end{position:sticky;bottom:0;box-shadow:0 0 0 8px var(--bg)}
+.s{display:flex;flex-direction:column;gap:14px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hd button{border:0;text-decoration:underline;text-underline-offset:3px}
+label,legend{font-weight:600;font-size:0.9375rem;padding:0}
+fieldset{border:0;margin:0;padding:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.chips button{min-height:44px;font-size:0.9375rem;font-weight:500;padding:6px 13px}
+input,textarea{font:1rem/1.4 var(--body);color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:min(var(--rad),14px);padding:11px 12px;width:100%;min-height:46px}
+.row{display:flex;gap:10px;align-items:center}.row>*{flex:1}.row .x{flex:none}
+ul{list-style:none;margin:0;padding:0}li{border-top:1px solid var(--line);padding:12px 0}
+li .t{font-weight:600;overflow-wrap:anywhere}li .d{font-size:0.9375rem;color:var(--mut)}
+li .row{margin-top:8px}li .row button{min-height:44px;font-size:0.9375rem;font-weight:500}
+.small{font-size:0.9375rem;color:var(--mut)}
+.book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.book svg{width:100%;height:auto;display:block}
+.book div{text-align:center}.book b{font-weight:600;display:block;line-height:1.25}
+#toast{position:absolute;left:14px;right:14px;top:5.1rem;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:4px;font-size:0.9375rem}
+#toast[hidden]{display:none}#toast span{flex:1}#toast button{color:var(--bg);border:0;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.styles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.styles button{padding:0 0 10px;overflow:hidden;display:flex;flex-direction:column;gap:3px;text-align:left;border-radius:10px;min-height:0}.styles svg{width:100%;height:auto;display:block;margin-bottom:7px}.styles b,.styles span{padding:0 11px}.styles span{font-size:0.875rem;font-weight:500;line-height:1.3;color:var(--mut)}.styles [aria-pressed=true] span{color:var(--ink)}
+.book svg{border-radius:min(var(--rad),12px)}
+.new{animation:nw .6s cubic-bezier(.2,.8,.3,1.2) backwards;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes nw{from{transform:scale(.2);opacity:0}}
+.steam{animation:st 4s ease-in-out infinite}.eyes{animation:bl 5s infinite;transform-origin:50% 354px}
+.drop{animation:dr .7s cubic-bezier(.5,0,.7,1) backwards}.wig{animation:wg .5s .65s}
+.wig,.eyes{transform-box:view-box}.wig{transform-origin:208px 420px}
+@keyframes st{50%{transform:translateY(-7px);opacity:.5}}
+@keyframes bl{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes dr{from{transform:translateY(-230px)}}
+@keyframes wg{25%{transform:rotate(-2deg)}75%{transform:rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-height:620px){h1{font-size:1.4375rem}.panel{gap:9px;padding-top:14px}.pri{min-height:48px}}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><div><h2 id="day"></h2><p id="left"></p></div><button id="offb" data-a="off">Time off</button></div>
+<div class="scene"><svg id="pot" viewBox="0 0 390 480" role="img" aria-label="Soup pot"><image id="room" href="scene.jpg" width="390" height="480"/><g id="art"></g></svg><div id="rows" hidden></div></div>
+<div class="panel" id="panel"></div>
+<div id="toast" role="status" hidden></div>
+</main>
+<dialog id="dlg" aria-labelledby="dh"></dialog>
+<script>
+{
+const KEY='soup-preview-1',$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAY=864e5,pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const plus=(n,d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);return ymd(x)};
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const diff=s=>Math.round((parse(s)-parse(plus(0)))/DAY);
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const dur=m=>m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'');
+const uid=()=>Math.random().toString(36).slice(2,9);
+const weekday=()=>{let n=1;while([0,6].includes(parse(plus(n)).getDay()))n++;return plus(n)};
+const mk=(title,o)=>({id:uid(),title,imp:25,due:null,guess:15,kind:'personal',repeat:'',made:Date.now(),skips:0,hide:0,...o});
+const sample=()=>({tasks:[mk('Schedule the dentist',{due:plus(1)}),mk('Finish the project update',{kind:'work',due:weekday(),guess:60,imp:40}),mk('Water the plants',{guess:5,repeat:'weekly',due:plus(2)}),mk('Return the library books',{guess:30,due:plus(4)}),mk('Clear out the junk drawer',{guess:30,imp:10})],
+ hist:{'schedule the dentist':[12,11,12]},pot:[],did:[],potDay:plus(0),book:[],hours:{work:['09:00','17:00'],personal:['17:30','21:00']},blocks:[],helpers:[{id:uid(),name:'Jordan',kind:'work'},{id:uid(),name:'Alex',kind:'personal'}],run:null,pin:null,quick:false,off:0,style:'soup',rem:['09:00']});
+let lastHtml='',lastH=0,S,prev=null,draft=null,view=null,arg=null,tt,lastDrop=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const key=t=>t.title.trim().toLowerCase();
+const est=t=>{const h=S.hist[key(t)]||[];return h.length?Math.max(1,Math.round((t.guess+h.reduce((a,b)=>a+b,0))/(1+h.length))):t.guess};
+const learned=t=>(S.hist[key(t)]||[]).length>0;
+const when=d=>{const n=diff(d);return n<0?'Was due '+parse(d).toLocaleDateString('en-US',{weekday:'long'}):n===0?'Due today':n===1?'Due tomorrow':n<7?'Due '+parse(d).toLocaleDateString('en-US',{weekday:'long'}):'Due '+parse(d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+function score(t){let s=t.imp;if(t.due){let n=diff(t.due);if(est(t)>60)n=n>7?n:n>3?3:n>1?1:0;s+=n<=0?60:n===1?45:n<=3?25:n<=7?10:0}else s+=Math.min(15,Math.floor((Date.now()-t.made)/DAY));return s}
+const open=()=>S.tasks.filter(t=>t.hide<=Date.now());
+function ranked(){let a=open();if(S.quick)a=a.filter(t=>est(t)<=15||(t.due&&diff(t.due)<=0));
+ return a.sort((x,y)=>(y.id===S.run?.id)-(x.id===S.run?.id)||(y.id===S.pin)-(x.id===S.pin)||score(y)-score(x)||(x.due||'9').localeCompare(y.due||'9')||est(x)-est(y)||x.made-y.made)}
+// Free minutes for one kind of task on a day, minus block-outs and a 15% buffer.
+function free(kind,n){const d=parse(plus(n));if(kind==='work'&&[0,6].includes(d.getDay()))return 0;let[a,b]=S.hours[kind].map(mins);const now=new Date();if(n===0)a=Math.max(a,now.getHours()*60+now.getMinutes());if(S.off>Date.now())a=Math.max(a,Math.ceil((S.off-d)/6e4));if(b<=a)return 0;
+ let used=new Uint8Array(1440);if(n===0)for(const k of S.blocks.filter(k=>k.day===plus(0)))used.fill(1,mins(k.a),Math.max(mins(k.a),mins(k.b)));let f=0;for(let i=a;i<b;i++)f+=!used[i];return Math.floor(f*.85)}
+function risk(){for(const kind of['work','personal']){const ts=S.tasks.filter(t=>t.kind===kind&&t.due).sort((a,b)=>a.due.localeCompare(b.due));let need=0;const seen=[];
+ for(let i=0;i<ts.length;i++){need+=est(ts[i]);seen.push(ts[i]);if(ts[i+1]?.due===ts[i].due)continue;const n=Math.max(0,diff(ts[i].due));if(n>14)break;let cap=0;for(let d=0;d<=n;d++)cap+=free(kind,d);
+ if(need>cap)return{kind,due:ts[i].due,over:need-cap,task:seen.slice().sort((a,b)=>est(b)-est(a))[0]}}}return null}
+const ING={carrot:['Carrot','#c9774a'],onion:['Onion','#e9d9b8'],potato:['Potato','#d9b978'],herb:['Herb','#7f8f6b'],mushroom:['Mushroom','#a98a68'],tomato:['Tomato','#b5533c']};
+const ingFor=t=>t.repeat?'tomato':t.imp===40?'mushroom':t.kind==='work'?(est(t)<=15?'onion':'potato'):(est(t)<=15?'herb':'carrot');
+function ing(k,x,y){const c=ING[k][1];return{carrot:`<ellipse cx="${x}" cy="${y}" rx="12" ry="8" fill="${c}"/><ellipse cx="${x}" cy="${y-1}" rx="5" ry="3" fill="#e0a173"/>`,onion:`<ellipse cx="${x}" cy="${y}" rx="13" ry="8" fill="${c}"/><ellipse cx="${x}" cy="${y}" rx="8" ry="4.5" fill="none" stroke="#c4a98a" stroke-width="1.6"/>`,potato:`<rect x="${x-11}" y="${y-7}" width="22" height="14" rx="4" fill="${c}"/><rect x="${x-11}" y="${y-7}" width="22" height="6" rx="3" fill="#ecd5a0"/>`,herb:`<path d="M${x-14} ${y}C${x-7} ${y-10} ${x+7} ${y-10} ${x+14} ${y}C${x+7} ${y+8} ${x-7} ${y+8} ${x-14} ${y}Z" fill="${c}"/><path d="M${x-10} ${y}H${x+10}" stroke="#5f6f50" stroke-width="1.5"/>`,mushroom:`<path d="M${x-13} ${y}C${x-12} ${y-14} ${x+12} ${y-14} ${x+13} ${y}Z" fill="${c}"/><rect x="${x-5}" y="${y}" width="10" height="7" rx="2" fill="#f0e6d4"/>`,tomato:`<ellipse cx="${x}" cy="${y}" rx="12" ry="8" fill="${c}"/><ellipse cx="${x-4}" cy="${y-3}" rx="3.5" ry="2" fill="#dd8a72"/>`}[k]}
+const SPOT=[[164,292],[250,291],[207,280],[190,300],[233,300],[134,284],[281,285],[152,301],[168,277],[262,300]];
+function soupName(p){const c={};p.forEach(k=>c[k]=(c[k]||0)+1);const k=Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b));return k.length>3?'Farmhouse '+ING[k[0]][0].toLowerCase()+' soup':k.length>1?ING[k[0]][0]+' and '+ING[k[1]][0].toLowerCase()+' soup':ING[k[0]][0]+' soup'}
+function serve(){if(S.pot.length){S.book.unshift({day:S.potDay,name:soupName(S.pot),pot:S.pot});S.pot=[];S.did=[]}S.potDay=plus(0)}
+const X=window.SOUP,st=()=>X.STYLES[S.style],isSoup=()=>S.style==='soup';
+const seed=d=>{let h=Math.imul(Math.round(parse(d)/DAY),2654435761)>>>0;h=Math.imul(h^h>>>15,2246822519)>>>0;return((h^h>>>13)>>>0)%100003};
+const wd=d=>parse(d).toLocaleDateString('en-US',{weekday:'long'});
+const clock=t=>{const[h,m]=t.split(':').map(Number);return(h%12||12)+':'+pad(m)+(h<12?' AM':' PM')};
+// Lays today's tasks into the gaps left by hours and block-outs.
+function today(){const now=new Date(),from=now.getHours()*60+now.getMinutes(),we=[0,6].includes(now.getDay()),busy=S.blocks.filter(b=>b.day===plus(0)&&mins(b.b)>from).map(b=>({a:mins(b.a),b:mins(b.b),label:'Blocked out',kind:'busy'})),out=busy.slice(),late=[];
+ ranked().forEach((t,i)=>{if(t.kind==='work'&&we&&i)return;const[h0,h1]=S.hours[t.kind].map(mins),m=est(t);let a=Math.max(h0,from);for(;;){const hit=out.find(o=>a<o.b&&a+m>o.a);if(!hit)break;a=hit.b}const k=i?'task':'next';a+m<=h1?out.push({a,b:a+m,label:t.title,kind:k}):late.push({label:t.title,kind:k,dur:dur(m),time:''})});
+ const fit=out.sort((x,y)=>x.a-y.a).map(o=>({...o,time:clock(pad(Math.floor(o.a/60))+':'+pad(o.a%60)).replace(/ .M/,''),dur:dur(o.b-o.a)}));return{fit,late:late.filter(o=>o.kind==='next'||S.tasks.length<20)}}
+function look(){const s=st(),c=s.c,z=document.documentElement.style;for(const k in c)z.setProperty('--'+k,c[k]);z.setProperty('--head',s.head);z.setProperty('--body',s.body);z.setProperty('--hw',s.hw);z.setProperty('--task',s.task||s.head);z.setProperty('--tw',s.tw||s.hw);z.setProperty('--warn',s.dark?'#ffe2c2':'#f6dccb');z.setProperty('--wink','#5c2a17');z.colorScheme=s.dark?'dark':'light';
+ const f='https://fonts.googleapis.com/css2?family='+s.font+'&display=swap';if($('font').href!==f)$('font').href=f}
+function pot(happy){const e=$('pot'),nap=S.off>Date.now(),n=S.pot.length;look();
+ const soup=isSoup(),list=st().list,w=e.clientWidth||e.parentNode.clientWidth||390,h=e.parentNode.clientHeight||340,done=n+(n===1?' task done':' tasks done');
+ $('rows').hidden=!list;e.style.display=list?'none':'';$('room').style.display=soup?'':'none';
+ if(list){const d=today(),li=o=>`<li class="${o.kind}"><time>${o.time}</time><div><span>${esc(o.label)}</span><span>${o.dur}</span></div></li>`,dn=S.did.slice(-2).reverse().map(esc),more=S.did.length-2;
+  $('rows').innerHTML=nap?'<p>Your schedule is clear until you’re back.</p>':(S.did.length?`<p>Done today: ${dn.join(', ')}${more>0?' and '+more+' more':''}</p>`:'')+(d.fit.length?`<ul aria-label="Today’s schedule">${d.fit.map(li).join('')}</ul>`:'<p>Nothing else planned today.</p>')+(d.late.length?`<p>Doesn’t fit today</p><ul aria-label="Doesn’t fit today">${d.late.map(li).join('')}</ul>`:'');return}
+ if(soup){const H=390*h/w;e.setAttribute('viewBox',H>480?`${195-240*w/h} 0 ${480*w/h} 480`:`0 ${Math.min(480-H,236)} 390 ${H}`);e.setAttribute('aria-label',(nap?'Sleeping soup pot, ':'Soup pot, ')+done);$('art').innerHTML=potArt(S.pot,happy,nap);return}
+ e.setAttribute('viewBox','0 0 390 340');e.setAttribute('aria-label',st().name+', '+done+(nap?', time off':''));
+ $('art').innerHTML=X.scene(S.style,{items:S.pot,seed:seed(plus(0)),happy,nap})}
+const art=(id,items,sd,plan,cover)=>id==='soup'?`<svg viewBox="0 130 390 340" aria-hidden="true"><image href="scene.jpg" width="390" height="480"/>${potArt(items)}</svg>`:`<svg viewBox="0 0 390 340" aria-hidden="true">${X.scene(id,{items,seed:sd,mini:true,cover,plan})}</svg>`;
+function potArt(list,happy,nap){const n=list.length;return`<g fill="none" stroke="#fffdf6" stroke-width="7" stroke-linecap="round" opacity=".75"><path class="steam" d="M180 256C168 238 192 226 180 206M222 252C234 236 212 224 224 202"/></g>`+list.slice(-10).map((k,i,a)=>`<g${happy&&i===a.length-1?' class="drop"':''}>${ing(k,...SPOT[(n-a.length+i)%10])}</g>`).join('')+`<path d="M102 286C104 306 156 312 208 312S312 306 314 286" fill="none" stroke="#3d3a35" stroke-width="5"/><g fill="none" stroke="#3d3a35" stroke-width="2.8" stroke-linecap="round"${happy?' class="wig"':''}>`+(happy?'<path d="M175 356C177 350 184 350 186 356M226 356C228 350 235 350 237 356M195 361C200 372 212 372 217 361"/>':nap?'<path d="M174 353C176 359 184 359 186 353M226 353C228 359 236 359 238 353M200 365C204 368 208 368 212 365"/>':'<g class="eyes" fill="#3d3a35" stroke="none"><circle cx="180" cy="354" r="4.2"/><circle cx="232" cy="354" r="4.2"/></g><path d="M198 363C202 368 210 368 214 363"/>')+`</g><g fill="#d99f80" opacity=".45"><ellipse cx="164" cy="367" rx="9" ry="5"/><ellipse cx="248" cy="367" rx="9" ry="5"/></g>`}
+const icon=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const back=t=>{const d=new Date(t);if(!d.getHours()&&!d.getMinutes()){const n=diff(ymd(d));return n===1?'tomorrow':d.toLocaleDateString('en-US',{weekday:'long'})}return new Date(t).toLocaleString('en-US',{weekday:ymd(new Date(t))===plus(0)?undefined:'long',hour:'numeric',minute:'2-digit'})};
+function home(){if(S.potDay!==plus(0))serve();if(S.off&&S.off<=Date.now()){S.off=0;save();pot()}const resting=!!S.off;$('offb').hidden=resting;$('day').textContent=st().day(wd(plus(0)),seed(plus(0)));
+ const f=free('work',0)+free('personal',0);$('left').textContent=(S.pot.length?S.pot.length+' done, ':'')+(f?dur(f)+' free today':(S.pot.length?'no':'No')+' free time left today');
+ const t=ranked()[0],r=risk(),run=t&&S.run?.id===t.id;
+ const body=resting?`<h1>Enjoy your time off</h1><p class="why">No nudges until ${back(S.off)}. Your tasks will be here when you’re back.</p><button class="pri" data-a="back">I’m back</button>`:t?`<div class="txt" ${t.title.length>60?'tabindex="0" role="group" aria-label="Task"':''}><h1${t.title.length>60?' class="long"':''}>${esc(t.title)}</h1><p class="why" id="why">${why(t,run)}</p>${r&&!run?`<button class="warn" data-a="help">${r.kind==='work'?'Work':'Personal'} tasks ${when(r.due).toLowerCase().replace('was due','that were due')} are ${dur(r.over)} over your free time. Ask for help?</button>`:''}</div><button class="pri" data-a="${run?'done':'start'}">${run?(isSoup()?'Done, into the pot':'Done'):'Start'}</button><div class="three">${run?'<button data-a="stop">Stop</button>':'<button data-a="later">Not now</button>'}<button data-a="stuck">I’m stuck</button><button data-a="quick" aria-pressed="${S.quick}">I have 15 min</button></div>`
+ :S.quick?`<h1>Nothing fits in 15 minutes</h1><p class="why">Your other tasks need longer.</p><button class="pri" data-a="quick">Show longer tasks</button>`
+ :`<h1>${isSoup()?'Nothing left to cook':'Nothing left to do'}</h1><p class="why">Everything is done or saved for later.</p><button class="pri" data-a="add">Add a task</button>`;
+ const html=body+`<nav aria-label="Main"><button data-a="add">${icon('M12 5v14M5 12h14')}Add</button><button data-a="list">${icon('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01')}All tasks</button><button data-a="book">${icon('M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14')}${st().tab}</button><button data-a="plan">${icon('M12 7v5l3 2M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18z')}My day</button></nav>`;if(html!==lastHtml){lastHtml=html;$('panel').innerHTML=html;if(S.style&&lastH!==$('pot').parentNode.clientHeight){lastH=$('pot').parentNode.clientHeight;pot()}}}
+function why(t,run){if(run){const s=Math.floor((Date.now()-S.run.at)/1000);return(isSoup()?'Cooking for ':'Working for ')+Math.floor(s/60)+':'+pad(s%60)+'. About '+dur(est(t))+' expected.'}
+ return(t.due?when(t.due)+'. ':t.imp===40?'Marked as a must. ':'No due date. ')+(learned(t)?'Usually takes you '+dur(est(t))+'.':'You guessed '+dur(t.guess)+'.')}
+function sheet(v,a){view=v;arg=a;const d=$('dlg');d.innerHTML='<div class="s">'+V[v](a)+'</div>';if(!d.open)d.showModal();d.scrollTop=0}
+const close=()=>{view=null;if($('dlg').open)$('dlg').close()};
+const head=(t)=>`<div class="hd"><h2 id="dh" tabindex="-1">${t}</h2><button data-a="close">Close</button></div>`;
+const chips=(name,val,opts)=>`<fieldset><legend>${({due:'Due',imp:'Importance',guess:'How long do you think?',kind:'Type',repeat:'Repeat'})[name]}</legend><div class="chips">${opts.map(([v,l])=>`<button data-a="chip" data-n="${name}" data-v="${v}" aria-pressed="${String(val??'')===String(v)}">${l}</button>`).join('')}</div></fieldset>`;
+function soupBook(){return head('Recipe book')+(S.pot.length?`<p>Simmering now: ${soupName(S.pot).toLowerCase()}. It’s added to the book when the day ends.</p><button data-a="serve">Serve it now</button>`:'<p>Finish a task to start today’s soup.</p>')+`<div class="book">${S.book.map(b=>`<div><svg viewBox="100 255 216 110" aria-hidden="true"><path d="M104 286C108 340 160 360 208 360S308 340 312 286Z" fill="#ece4d3"/><path d="M262 352C292 342 310 322 312 286H290C288 320 280 340 262 352Z" fill="#cfc4ae"/><ellipse cx="208" cy="286" rx="104" ry="24" fill="#3d3a35"/><ellipse cx="208" cy="287" rx="97" ry="19" fill="#c98e54"/>${b.pot.slice(-8).map((k,i)=>ing(k,...SPOT[i])).join('')}</svg><b>${esc(b.name)}</b><span class="small">${parse(b.day).toLocaleDateString('en-US',{month:'short',day:'numeric'})}, ${b.pot.length} ${b.pot.length===1?'task':'tasks'}</span></div>`).join('')}</div>`}
+function shelf(){const s=st(),all=S.book.map(b=>({d:b.day,n:b.pot.length,pot:b.pot}));if(S.pot.length)all.unshift({d:plus(0),n:S.pot.length,pot:S.pot,now:true});const ct=n=>n+(n===1?' task':' tasks'),dt=b=>b.now?'Today so far':parse(b.d).toLocaleDateString('en-US',{month:'short',day:'numeric'});return head(s.title)+(all.length?s.list?`<ul>${all.map(b=>`<li><div class="t">${wd(b.d)}</div><div class="d">${dt(b)}, ${ct(b.n)}</div></li>`).join('')}</ul>`:`<div class="book">${all.map(b=>`<div>${art(S.style,b.pot,seed(b.d),null,true)}<b style="margin-top:6px">${s.item(seed(b.d),wd(b.d),b.pot)}</b><span class="small">${dt(b)}, ${ct(b.n)}</span></div>`).join('')}</div>`:'<p>Finish a task to start today’s.</p>')}
+const V={
+off(){const now=new Date(),eve=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),o=[[+now+36e5,'1 hour'],[+now+3*36e5,'3 hours'],[+eve,'Rest of today'],[+parse(plus(2)),'Through tomorrow']];let told='';return head('Take time off')+`<p>Nudges stop, and this time won’t count as free.</p>${o.map(([t,l])=>{const k=S.off;S.off=t;const r=risk();S.off=k;const was=risk(),w=r&&(!was||r.over>was.over)&&told!==r.task.id;if(w)told=r.task.id;return`<div><button data-a="rest" data-t="${t}" style="width:100%">${l}</button>${w?`<p class="small" style="margin-top:5px">“${esc(r.task.title)}” may not fit before it’s due if you take this long or longer.</p>`:''}</div>`}).join('')}`},
+add(){const d=draft;return head('Add a task')+`<div><label for="title">What needs doing?</label><input id="title" autocomplete="off" maxlength="120" value="${esc(d.title)}"></div>`+chips('due',d.due,[['','No date'],[plus(0),'Today'],[plus(1),'Tomorrow'],[plus(7),'In a week']])+chips('guess',d.guess,[[5,'5 min'],[15,'15 min'],[30,'30 min'],[60,'1 h'],[120,'2 h'],[240,'4 h']])+chips('imp',d.imp,[[10,'Nice to do'],[25,'Should do'],[40,'Must do']])+chips('kind',d.kind,[['personal','Personal'],['work','Work']])+chips('repeat',d.repeat,[['','Never'],['daily','Daily'],['weekly','Weekly'],['monthly','Monthly']])+`<button class="pri end" data-a="save">Save task</button>`},
+later(id){const t=S.tasks.find(t=>t.id===id);return t.skips>=2?head('Skipped a few times')+`<p>“${esc(t.title)}” keeps getting put off. What would help?</p><button data-a="shrink">Shrink it to a tiny first step</button><button data-a="hide" data-d="7">Bring it back in a week</button><button data-a="drop">Let it go</button><button data-a="hide" data-d="0">Just skip it again</button>`:head('Not now')+`<p class="small">It will come back on its own.</p><button data-a="hide" data-d="0">Later today</button><button data-a="hide" data-d="1">Tomorrow</button><button data-a="hide" data-d="7">In a week</button>`},
+stuck(id){const t=S.tasks.find(t=>t.id===id);return head('What’s in the way?')+`<button data-a="shrink">It’s too big</button><button data-a="hide" data-d="2">I’m waiting on someone</button><button data-a="help" data-id="${id}">I need help</button>`},
+shrink(id){return head('Start tiny')+`<div><label for="step">What’s the smallest first step?</label><input id="step" autocomplete="off" maxlength="120" placeholder="Find the phone number"></div><p class="small">This step comes next. The full task stays on your list.</p><button class="pri" data-a="step">Do this first</button>`},
+help(a){const t=a.task,h=S.helpers.find(h=>h.kind===t.kind)||S.helpers[0],m=`Hi${h?' '+h.name:''}, could you help me with “${t.title}”? ${t.due?when(t.due).replace('Due','It’s due').replace('Was','It was')+', and ':'I think '}I’m short on time. I expect it to take about ${dur(est(t))}. Could you take it on, or part of it?`;
+ return head('Ask for help')+(a.over?`<p>You’re ${dur(a.over)} over. Handing off “${esc(t.title)}” would help most.</p>`:'')+`<div><label for="msg">${h?'Message for '+esc(h.name):'Message'}</label><textarea id="msg" rows="6">${esc(m)}</textarea></div><button class="pri" data-a="copy">Copy message</button><p class="small">Nothing is sent for you. Change who helps in My day.</p>`},
+list(){const a=S.tasks.slice().sort((x,y)=>(x.hide>Date.now())-(y.hide>Date.now())||score(y)-score(x));return head('All tasks')+(a.length?`<ul>${a.map(t=>`<li><div class="t">${esc(t.title)}</div><div class="d">${t.hide>Date.now()?'Back '+new Date(t.hide).toLocaleString('en-US',{weekday:'long',hour:'numeric',minute:'2-digit'})+'. ':''}${t.due?when(t.due):'No due date'}, ${dur(est(t))}, ${t.kind}${t.repeat?', '+t.repeat:''}</div><div class="row"><button data-a="pin" data-id="${t.id}" aria-label="Do this next: ${esc(t.title)}">Do this next</button><button data-a="del" data-id="${t.id}" aria-label="Delete: ${esc(t.title)}">Delete</button></div></li>`).join('')}</ul>`:'<p>No tasks yet.</p>')},
+book(){return isSoup()?soupBook():shelf()},
+remind(){const a=S.rem.slice().sort();return head('Reminders')+`<p>${a.length} of 12 set. Time off silences them all.</p>${a.length?`<ul>${a.map(t=>`<li><div class="row"><span>${clock(t)}</span><button class="x" data-a="unrem" data-t="${t}" aria-label="Remove ${clock(t)}">Remove</button></div></li>`).join('')}</ul>`:'<p>No reminders set.</p>'}${a.length<12?`<div><label for="rt">New reminder</label><div class="row" style="margin-top:6px"><input type="time" id="rt" value="13:00"><button class="x" data-a="rem">Add</button></div><p class="small" id="rmsg" role="status"></p></div>`:'<p>That’s all 12. Remove one to add another.</p>'}<p class="small">This preview can’t send reminders. The iPhone app will.</p>`},
+style(){const ex=[{time:'2:15',label:'Schedule the dentist',dur:'13 min',kind:'next'},{time:'2:30',label:'Finish the update',dur:'1 h',kind:'task'},{time:'3:30',label:'School pickup',dur:'30 min',kind:'busy'},{time:'4:00',label:'Water the plants',dur:'5 min',kind:'task'}];return head('Style')+`<p>Your tasks and finished days stay the same in every style.</p><div class="styles">${Object.entries(X.STYLES).map(([id,s])=>`<button data-a="wear" data-s="${id}" aria-pressed="${id===S.style}">${art(id,['carrot','tomato','onion','mushroom','herb','potato'].slice(0,{soup:3,night:8,bold:4,handheld:4}[id]||6).concat(id==='night'?['carrot','herb']:[]),{night:5,bold:40,handheld:30,blueprint:40,garden:0,trail:6}[id]??4,ex)}<b>${s.name}</b><span>${s.about}</span></button>`).join('')}</div>`},
+plan(){const h=(k,l)=>`<fieldset><legend>${l}</legend><div class="row"><input type="time" id="${k}0" aria-label="${l} start" value="${S.hours[k][0]}"><input type="time" id="${k}1" aria-label="${l} end" value="${S.hours[k][1]}"></div></fieldset>`,bl=S.blocks.filter(b=>b.day===plus(0));
+ return head('My day')+`<div class="row"><button data-a="style">Change style</button><button data-a="remind">Reminders (${S.rem.length})</button></div><p>Free today: ${dur(free('work',0))} for work, ${dur(free('personal',0))} for personal. This leaves a small buffer.</p>`+h('work','Work hours, Monday to Friday')+h('personal','Personal task hours, every day')+`<h3>Block-outs today</h3>${bl.length?`<ul>${bl.map(b=>`<li><div class="row"><span>${b.a} to ${b.b}</span><button class="x" data-a="unblock" data-id="${b.id}" aria-label="Remove block-out ${b.a} to ${b.b}">Remove</button></div></li>`).join('')}</ul>`:''}<div class="row"><input type="time" id="b0" aria-label="Block-out start" value="12:00"><input type="time" id="b1" aria-label="Block-out end" value="13:00"><button class="x" data-a="block">Add</button></div><p class="small">The iPhone app will also read busy times from your calendar.</p><h3>People who can help</h3><ul>${S.helpers.map(p=>`<li><div class="row"><span>${esc(p.name)}, ${p.kind}</span><button class="x" data-a="unhelp" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">Remove</button></div></li>`).join('')}</ul><div><label for="hn">Name</label><input id="hn" autocomplete="off" maxlength="40"></div><div class="row"><button data-a="helper" data-k="work">Add for work</button><button data-a="helper" data-k="personal">Add for personal</button></div><button data-a="reset">Start over with sample tasks</button>`},
+fix(a){return head('Fix the time')+`<div><label for="took">How many minutes did it really take?</label><input id="took" type="number" inputmode="numeric" min="1" max="1440" value="${a.m}"></div><button class="pri" data-a="took">Save time</button>`}
+};
+function toast(m,b=''){clearTimeout(tt);$('toast').innerHTML='<span>'+m+'</span>'+b;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,b?12000:3500)}
+const keep=()=>prev=JSON.stringify(S),undo='<button data-a="undo">Undo</button>';
+const commit=()=>{save();home();pot()};
+const A={
+off(){sheet('off')},
+rest(b){keep();S.off=+b.dataset.t;S.run=null;close();commit();toast('Time off until '+back(S.off)+'.',undo)},
+back(){S.off=0;commit()},
+start(){const t=ranked()[0];S.run={id:t.id,at:Date.now()};commit()},
+stop(){S.run=null;commit()},
+done(){const t=ranked()[0],m=Math.min(1440,Math.max(1,Math.round((Date.now()-S.run.at)/6e4)));keep();const k=key(t);(S.hist[k]??=[]).push(m);S.hist[k]=S.hist[k].slice(-8);S.pot.push(ingFor(t));S.did.push(t.title);S.tasks=S.tasks.filter(x=>x!==t);
+ if(t.repeat){const b=parse(plus(0)),n=t.repeat==='daily'?plus(1):t.repeat==='weekly'?plus(7):ymd(new Date(b.getFullYear(),b.getMonth()+1,Math.min(b.getDate(),new Date(b.getFullYear(),b.getMonth()+2,0).getDate())));S.tasks.push({...t,id:uid(),due:n,hide:+parse(n),skips:0,made:Date.now()})}
+ S.run=null;if(S.pin===t.id)S.pin=null;save();home();pot(true);lastDrop={k,m};setTimeout(()=>{if(lastDrop)pot();lastDrop&&(lastDrop.seen=1)},2200);toast((isSoup()?ING[S.pot.at(-1)][0]+' added':st().added(S.pot.at(-1),S.pot.length-1,seed(plus(0))))+'. Took '+dur(m)+'.','<button data-a="fix">Fix time</button>'+undo)},
+undo(){if(prev){S=JSON.parse(prev);prev=null;lastDrop=null;$('toast').hidden=true;commit()}},
+fix(){sheet('fix',lastDrop)},
+took(){const m=Math.round(+$('took').value);if(!(m>=1&&m<=1440))return $('took').focus();const h=S.hist[arg.k];h[h.length-1]=m;prev=null;close();commit();toast('Saved. Next time’s estimate will use it.')},
+later(){sheet('later',ranked()[0].id)},stuck(){sheet('stuck',ranked()[0].id)},
+quick(){S.quick=!S.quick;commit()},
+hide(b){const t=S.tasks.find(t=>t.id===arg),n=+b.dataset.d;keep();t.skips=n===7&&t.skips>=2?0:t.skips+1;t.hide=n?+parse(plus(n)):Date.now()+3*36e5;if(S.run?.id===t.id)S.run=null;if(S.pin===t.id)S.pin=null;close();commit();toast(n?'Saved for '+(n===1?'tomorrow':parse(plus(n)).toLocaleDateString('en-US',{weekday:'long'}))+'.':'Back in 3 hours.',undo)},
+drop(){keep();S.tasks=S.tasks.filter(t=>t.id!==arg);if(S.run?.id===arg)S.run=null;close();commit();toast('Let go. That counts as a decision.',undo)},
+shrink(){sheet('shrink',arg);$('step').focus()},
+step(){const v=$('step').value.trim(),t=S.tasks.find(t=>t.id===arg);if(!v)return $('step').focus();const n=mk(v,{guess:5,due:t.due,imp:t.imp,kind:t.kind});t.skips=0;S.tasks.push(n);S.pin=n.id;S.run=null;close();commit()},
+help(b){const t=S.tasks.find(t=>t.id===b.dataset.id);const r=risk();if(t)sheet('help',{task:t});else if(r)sheet('help',r)},
+async copy(){const m=$('msg');try{await navigator.clipboard.writeText(m.value);close();toast('Copied. Paste it into a text or email.')}catch(e){m.focus();m.select()}},
+add(){draft??={title:'',due:'',guess:15,imp:25,kind:'personal',repeat:''};sheet('add');$('title').focus()},
+chip(b){const n=b.dataset.n,v=b.dataset.v;draft[n]=n==='guess'||n==='imp'?+v:v;for(const c of b.parentNode.children)c.setAttribute('aria-pressed',c===b)},
+save(){const d=draft;if(!d.title.trim())return $('title').focus();const before=risk();keep();S.tasks.push(mk(d.title.trim(),{...d,title:d.title.trim(),due:d.due||(d.repeat?plus(0):null)}));draft=null;close();commit();const r=risk();r&&(!before||r.over>before.over)?toast('Saved, but that’s '+dur(r.over)+' more than you have time for.','<button data-a="help">Get help</button>'+undo):toast('Saved.',undo)},
+list(){sheet('list')},book(){sheet('book')},plan(){sheet('plan')},close,
+pin(b){const t=S.tasks.find(t=>t.id===b.dataset.id);t.hide=0;S.pin=t.id;S.run=null;S.quick=false;close();commit();if(S.off)toast('That’s first when you’re back.')},
+del(b){keep();S.tasks=S.tasks.filter(t=>t.id!==b.dataset.id);if(S.run?.id===b.dataset.id)S.run=null;close();commit();toast('Deleted.',undo)},
+serve(){serve();commit();sheet('book')},
+style(){sheet('style')},remind(){sheet('remind')},
+wear(b){keep();S.style=b.dataset.s;close();commit();toast(st().name+' is on.',undo)},
+rem(){const t=$('rt').value;if(!t)return $('rt').focus();if(S.rem.includes(t)){$('rmsg').textContent='You already have one at '+clock(t)+'.';return}if(S.rem.length<12)S.rem.push(t);save();sheet('remind');if($('rmsg'))$('rmsg').textContent=clock(t)+' added.'},
+unrem(b){S.rem=S.rem.filter(t=>t!==b.dataset.t);save();sheet('remind')},
+block(){const a=$('b0').value,b=$('b1').value;if(!a||!b||mins(b)<=mins(a))return $('b1').focus();S.blocks=S.blocks.filter(b=>b.day===plus(0));S.blocks.push({id:uid(),day:plus(0),a,b});commit();sheet('plan')},
+unblock(b){S.blocks=S.blocks.filter(x=>x.id!==b.dataset.id);commit();sheet('plan')},
+helper(b){const n=$('hn').value.trim();if(!n)return $('hn').focus();S.helpers.unshift({id:uid(),name:n,kind:b.dataset.k});commit();sheet('plan')},
+unhelp(b){S.helpers=S.helpers.filter(x=>x.id!==b.dataset.id);commit();sheet('plan')},
+reset(){keep();S=sample();close();commit();toast('Sample tasks are back.',undo)}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){A[b.dataset.a](b);if(!b.isConnected||document.activeElement===document.body){const d=$('dlg').open;if(!d||!$('dlg').contains(document.activeElement)||document.activeElement===$('dlg'))(d?$('dh'):$('panel').querySelector('.pri'))?.focus({preventScroll:true})}}else if(e.target===$('dlg'))close()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('#title,#step,#took')){e.preventDefault();A[{title:'save',step:'step',took:'took'}[e.target.id]]()}});
+document.addEventListener('input',e=>{if(e.target.id==='title')draft.title=e.target.value});
+document.addEventListener('change',e=>{const m=/^(work|personal)([01])$/.exec(e.target.id);if(m&&e.target.value){S.hours[m[1]][+m[2]]=e.target.value;commit();sheet('plan')}});
+setInterval(()=>{if(S?.run&&$('why')){const t=S.tasks.find(t=>t.id===S.run.id);if(t)$('why').textContent=why(t,true)}},1000);
+setInterval(()=>{if(S&&!S.run){home();if(!lastDrop||lastDrop.seen)pot()}},60000);
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>S&&pot(),120)});
+const start=d=>{try{S=d?.S||JSON.parse(localStorage.getItem(KEY))}catch(e){}S??=sample();S.style=X.STYLES[S.style]?S.style:'soup';S.rem??=['09:00'];S.did??=[];draft=d?.draft||null;commit();if(draft&&d?.view==='add')sheet('add')};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,draft,view}));hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
