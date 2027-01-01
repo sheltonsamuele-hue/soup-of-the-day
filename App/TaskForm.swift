@@ -96,6 +96,7 @@ struct TaskForm: View {
                 }
             }
         }
+        .scrollDismissesKeyboard(.immediately)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Save", action: save).disabled(title.isEmpty)

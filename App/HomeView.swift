@@ -16,6 +16,8 @@ struct HomeView: View {
         }
         .background(Color.linen)
         .foregroundStyle(Color.iron)
+        // Typing in a sheet shouldn't squash the screen behind it.
+        .ignoresSafeArea(.keyboard)
         .sensoryFeedback(.success, trigger: model.isHappy) { _, isHappy in isHappy }
         .task(id: model.isHappy) {
             guard model.isHappy else { return }

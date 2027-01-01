@@ -60,11 +60,12 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && !cancelled()
         run: |
           [ -d build/shots ] || xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
-          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/shots/manifest.json |
-          while IFS=$'\t' read -r file name; do
-            case "$file" in *.png) ;; *) continue ;; esac
-            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "build/shots/$file" --out small.jpg >/dev/null </dev/null
-            echo "SHOT ${name%%_*} $(base64 -i small.jpg | tr -d '\n')"
+          for name in home form done stuck list book settings reminders; do
+            file=$(jq -r --arg n "${name}_" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName // empty' build/shots/manifest.json)
+            [ -n "$file" ] || { echo "No $name screen"; continue; }
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "build/shots/$file" --out small.jpg >/dev/null
+            base64 -i small.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/SHOT $name /"
+            echo
           done
 
       - name: Collect evidence

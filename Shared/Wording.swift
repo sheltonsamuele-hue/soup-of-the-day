@@ -3,9 +3,11 @@ import Foundation
 /// The short phrases the app and widget share.
 enum Wording {
     static func duration(_ minutes: Int) -> String {
-        guard minutes >= 60 else { return "\(minutes) min" }
-        let rest = minutes % 60
-        return rest == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(rest) min"
+        // The joined space keeps a number on the same line as its unit.
+        let space = "\u{00A0}"
+        guard minutes >= 60 else { return "\(minutes)\(space)min" }
+        let hours = "\(minutes / 60)\(space)h", rest = minutes % 60
+        return rest == 0 ? hours : "\(hours) \(rest)\(space)min"
     }
 
     static func due(_ task: SoupTask, now: Date) -> String? {

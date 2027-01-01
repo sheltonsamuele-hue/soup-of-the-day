@@ -119,8 +119,8 @@ final class SoupUITests: XCTestCase {
         addTask(name)
         // Due today, so it outranks the simulator's own reminders.
         tap("Today")
-        app.swipeUp()
         let saveTo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save to'")).firstMatch
+        for _ in 0..<5 where !(saveTo.exists && saveTo.isHittable) { app.collectionViews.firstMatch.swipeUp() }
         XCTAssertTrue(saveTo.waitForExistence(timeout: 10), app.debugDescription)
         saveTo.tap()
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reminders: '")).firstMatch
