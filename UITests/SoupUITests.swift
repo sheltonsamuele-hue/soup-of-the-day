@@ -1,45 +1,103 @@
 import XCTest
 
 final class SoupUITests: XCTestCase {
-    func testSaveTaskAndRelaunch() {
+    private let app = XCUIApplication()
+
+    override func setUp() {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        app.launchArguments = ["-startEmpty"]
         app.launch()
+        // Later launches in the same test keep what was saved.
+        app.launchArguments = []
+    }
 
-        let title = "Schedule the dentist"
-        let field = app.textFields["taskField"]
-        XCTAssertTrue(field.waitForExistence(timeout: 30))
-        field.tap()
-        field.typeText(title + "\n")
-        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 10))
-
-        app.terminate()
-        app.launch()
-        XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 30))
-
+    private func shot(_ name: String) {
         let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "install-test"
+        screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
     }
 
+    private func tap(_ name: String, timeout: TimeInterval = 15) {
+        let button = app.buttons[name].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: timeout), "No \(name) button\n" + app.debugDescription)
+        button.tap()
+    }
+
+    private func addTask(_ title: String) {
+        tap("Add")
+        let field = app.descendants(matching: .any)["titleField"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15), app.debugDescription)
+        field.tap()
+        field.typeText(title)
+    }
+
+    private func expectCurrent(_ title: String) {
+        let current = app.staticTexts["currentTask"]
+        let shows = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in current.exists && current.label == title }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [shows], timeout: 20), .completed, "Expected \(title)\n" + app.debugDescription)
+    }
+
+    func testCookATaskUndoItAndRelaunch() {
+        XCTAssertTrue(app.staticTexts["Nothing left to cook"].waitForExistence(timeout: 30), app.debugDescription)
+        addTask("Call the dentist")
+        shot("form")
+        tap("Save")
+        expectCurrent("Call the dentist")
+
+        tap("Start")
+        tap("Done, into the pot")
+        XCTAssertTrue(app.staticTexts["1 done"].waitForExistence(timeout: 10))
+        shot("done")
+        tap("Undo")
+        expectCurrent("Call the dentist")
+        tap("Start")
+        tap("Done, into the pot")
+        XCTAssertTrue(app.staticTexts["1 done"].waitForExistence(timeout: 10))
+
+        addTask("Water the plants")
+        app.buttons["Today"].tap()
+        tap("Save")
+        addTask("Plan the garden")
+        tap("Save")
+        expectCurrent("Water the plants")
+
+        app.terminate()
+        app.launch()
+        expectCurrent("Water the plants")
+        XCTAssertTrue(app.staticTexts["1 done"].exists)
+        shot("home")
+
+        tap("Not now")
+        tap("Tomorrow")
+        expectCurrent("Plan the garden")
+        tap("I’m stuck")
+        shot("stuck")
+        tap("It’s too big")
+        let step = app.textFields["stepField"]
+        XCTAssertTrue(step.waitForExistence(timeout: 10))
+        step.tap()
+        step.typeText("Measure the yard")
+        tap("Do this first")
+        expectCurrent("Measure the yard")
+
+        tap("All tasks")
+        XCTAssertTrue(app.buttons["Finish Plan the garden"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Finish Water the plants"].exists)
+        shot("list")
+        tap("Close")
+        tap("Recipes")
+        tap("Serve it now")
+        XCTAssertTrue(app.staticTexts["Herb soup"].waitForExistence(timeout: 10), app.debugDescription)
+        shot("book")
+        tap("Close")
+    }
+
     /// Runs against the simulator's real Reminders data.
     func testRemindersAddEditCompleteUndo() {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launch()
-        let open = app.buttons["Open my reminders"]
-        XCTAssertTrue(open.waitForExistence(timeout: 30))
-        if !open.isHittable { app.swipeUp() }
-        open.tap()
-
+        tap("Settings", timeout: 30)
         let connect = app.buttons["Connect Reminders"]
-        let field = app.textFields["newReminder"]
-        let ready = XCTNSPredicateExpectation(
-            predicate: NSPredicate { _, _ in connect.exists || field.exists }, object: nil
-        )
-        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed)
-        if connect.exists {
+        if connect.waitForExistence(timeout: 10) {
             connect.tap()
             let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 15))
@@ -52,40 +110,48 @@ final class SoupUITests: XCTestCase {
             }
             XCTAssertFalse(alert.exists, alert.debugDescription)
         }
+        XCTAssertTrue(connect.waitForNonExistence(timeout: 15), app.debugDescription)
+        sleep(2)
+        shot("settings")
+        tap("Close")
 
         let name = "Soup \(Int(Date().timeIntervalSince1970))"
-        XCTAssertTrue(field.waitForExistence(timeout: 30), app.debugDescription)
-        field.tap()
-        field.typeText(name + "\n")
-        let complete = app.buttons["Complete \(name)"]
-        XCTAssertTrue(complete.waitForExistence(timeout: 15))
+        addTask(name)
+        // Due today, so it outranks the simulator's own reminders.
+        app.buttons["Today"].tap()
+        app.swipeUp()
+        let saveTo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save to'")).firstMatch
+        XCTAssertTrue(saveTo.waitForExistence(timeout: 10), app.debugDescription)
+        saveTo.tap()
+        let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reminders: '")).firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 10), app.debugDescription)
+        list.tap()
+        tap("Save")
+        expectCurrent(name)
 
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ",")).firstMatch.tap()
-        let title = app.descendants(matching: .any)["editTitle"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        tap("All tasks")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.tap()
+        let title = app.descendants(matching: .any)["titleField"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), app.debugDescription)
         title.tap()
         title.typeText(" edited")
-        app.buttons["Save"].tap()
-        let edited = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Complete' AND label CONTAINS 'edited'")).firstMatch
-        XCTAssertTrue(edited.waitForExistence(timeout: 15))
+        tap("Save")
+        let edited = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'edited'", "Finish " + name)).firstMatch
+        XCTAssertTrue(edited.waitForExistence(timeout: 15), app.debugDescription)
+        shot("reminders")
 
-        // Reopen the app to prove the change was saved in Reminders, not just on screen.
+        // Forget everything here. Only Reminders still has it, which proves both directions work.
         app.terminate()
+        app.launchArguments = ["-startEmpty"]
         app.launch()
-        XCTAssertTrue(open.waitForExistence(timeout: 30))
-        if !open.isHittable { app.swipeUp() }
-        open.tap()
-        XCTAssertTrue(edited.waitForExistence(timeout: 20))
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
-        screenshot.name = "reminders"
-        screenshot.lifetime = .keepAlways
-        add(screenshot)
-
+        app.launchArguments = []
+        tap("All tasks", timeout: 30)
+        XCTAssertTrue(edited.waitForExistence(timeout: 20), app.debugDescription)
         edited.tap()
-        let undo = app.buttons["Undo"]
-        XCTAssertTrue(undo.waitForExistence(timeout: 15))
         XCTAssertTrue(edited.waitForNonExistence(timeout: 10))
-        undo.tap()
+        tap("Undo")
         XCTAssertTrue(edited.waitForExistence(timeout: 15))
+        edited.tap()
+        XCTAssertTrue(edited.waitForNonExistence(timeout: 10))
     }
 }

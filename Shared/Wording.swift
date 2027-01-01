@@ -1,0 +1,48 @@
+import Foundation
+
+/// The short phrases the app and widget share.
+enum Wording {
+    static func duration(_ minutes: Int) -> String {
+        guard minutes >= 60 else { return "\(minutes) min" }
+        let rest = minutes % 60
+        return rest == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(rest) min"
+    }
+
+    static func due(_ task: SoupTask, now: Date) -> String? {
+        guard let due = task.due else { return nil }
+        let days = due.days(after: Day(now))
+        let date = due.start()
+        let weekday = date.formatted(.dateTime.weekday(.wide))
+        let short = date.formatted(.dateTime.month(.abbreviated).day())
+        var text = switch days {
+        case ..<(-6): "Was due \(short)"
+        case -6 ... -2: "Was due \(weekday)"
+        case -1: "Was due yesterday"
+        case 0: "Due today"
+        case 1: "Due tomorrow"
+        case 2...6: "Due \(weekday)"
+        default: "Due \(short)"
+        }
+        if let minute = task.dueMinute {
+            text += " at \(due.date(atMinute: minute).formatted(date: .omitted, time: .shortened))"
+        }
+        return text
+    }
+
+    /// Why this task is the one showing.
+    static func reason(_ task: SoupTask, in kitchen: Kitchen, now: Date) -> String {
+        let first = due(task, now: now) ?? (task.weight == .must ? "Marked as a must" : "No due date")
+        let estimate = duration(kitchen.estimate(task))
+        let second = kitchen.hasLearned(task) ? "Usually takes you \(estimate)"
+            : task.guess == nil ? "No time guess yet" : "You guessed \(estimate)"
+        return "\(first). \(second)."
+    }
+
+    static func back(_ date: Date, now: Date) -> String {
+        let days = Day(date).days(after: Day(now))
+        if days == 0 { return "at \(date.formatted(date: .omitted, time: .shortened))" }
+        if days == 1 { return "tomorrow" }
+        if days < 7 { return "on \(date.formatted(.dateTime.weekday(.wide)))" }
+        return "on \(date.formatted(.dateTime.month(.abbreviated).day()))"
+    }
+}

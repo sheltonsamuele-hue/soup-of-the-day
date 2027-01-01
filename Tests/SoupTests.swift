@@ -19,16 +19,6 @@ final class SoupTests: XCTestCase {
         XCTAssertNotNil(AppGroup.containerURL)
     }
 
-    func testSavedTaskSurvivesReload() throws {
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        XCTAssertNil(try TaskStore(directory: directory, isShared: false).load())
-        let task = SavedTask(title: "Chop carrots", savedAt: Date(timeIntervalSince1970: 1_800_000_000))
-        try TaskStore(directory: directory, isShared: false).save(task)
-        XCTAssertEqual(try TaskStore(directory: directory, isShared: false).load(), task)
-    }
-
     func testPriorityMapsBothWays() {
         XCTAssertEqual([0, 1, 4, 5, 6, 9].map { Importance(priority: $0) }, [.none, .high, .high, .medium, .low, .low])
         for importance in Importance.allCases {

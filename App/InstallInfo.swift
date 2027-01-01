@@ -13,10 +13,10 @@ enum InstallInfo {
         return plist["ExpirationDate"] as? Date
     }
 
-    static var expirationDate: Date? {
+    static let expirationDate: Date? = {
         guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
               let data = try? Data(contentsOf: url)
         else { return nil }
         return expirationDate(fromProfile: data)
-    }
+    }()
 }

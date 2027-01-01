@@ -8,8 +8,10 @@ struct AppleTask: Identifiable, Equatable {
     let due: DateComponents?
     let importance: Importance
     let isRepeating: Bool
+    let listID: String
     let listName: String
     let canEdit: Bool
+    let created: Date?
 
     var hasTime: Bool { due?.hour != nil }
     var dueDate: Date? { due.flatMap(DueDate.date(from:)) }
@@ -114,28 +116,19 @@ final class AppleReminders: ObservableObject {
 
         var errorDescription: String? {
             switch self {
-            case .missing: "That reminder no longer exists. The list has been refreshed."
+            case .missing: "That reminder no longer exists."
             case .readOnly: "That list can’t be edited."
-            case .noList: "Create a list in the Reminders app first."
+            case .noList: "That Reminders list no longer exists. Choose another in Settings."
             }
         }
     }
 
     @Published private(set) var access = Access.unknown
     @Published private(set) var lists: [EKCalendar] = []
-    @Published private(set) var tasks: [AppleTask] = []
-    /// Nil shows every list.
-    @Published var listID: String? {
-        didSet { UserDefaults.standard.set(listID, forKey: Self.listKey) }
-    }
 
-    private static let listKey = "remindersList"
     private let store = EKEventStore()
 
-    init() {
-        listID = UserDefaults.standard.string(forKey: Self.listKey)
-        updateAccess()
-    }
+    init() { updateAccess() }
 
     func connect() async throws {
         if try await store.requestFullAccessToReminders() {
@@ -145,58 +138,50 @@ final class AppleReminders: ObservableObject {
         } else {
             access = .denied
         }
-        await reload()
     }
 
-    func reload() async {
+    /// Every unfinished reminder. Nil means they couldn't be read, which is not the same as none.
+    func fetch() async -> [AppleTask]? {
         updateAccess()
         guard access == .granted else {
-            tasks = []
-            return
+            lists = []
+            return []
         }
         lists = store.calendars(for: .reminder).sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-        if let listID, !lists.contains(where: { $0.calendarIdentifier == listID }) { self.listID = nil }
-        let chosen = listID.flatMap { id in lists.first { $0.calendarIdentifier == id } }
-        let predicate = store.predicateForIncompleteReminders(
-            withDueDateStarting: nil, ending: nil, calendars: chosen.map { [$0] }
-        )
-        let found: [AppleTask] = await withCheckedContinuation { continuation in
+        let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: nil)
+        return await withCheckedContinuation { continuation in
             store.fetchReminders(matching: predicate) { reminders in
-                continuation.resume(returning: (reminders ?? []).map(AppleTask.init(reminder:)))
+                continuation.resume(returning: reminders?.map(AppleTask.init(reminder:)))
             }
         }
-        tasks = found.sorted {
-            ($0.dueDate ?? .distantFuture, $0.title) < ($1.dueDate ?? .distantFuture, $1.title)
-        }
     }
 
-    func add(title: String) async throws {
-        let chosen = lists.first { $0.calendarIdentifier == listID }
-        guard let list = chosen ?? store.defaultCalendarForNewReminders()
-            ?? lists.first(where: \.allowsContentModifications) else { throw Problem.noList }
+    /// Returns the new reminder's ID.
+    func add(to listID: String, _ edit: TaskEdit) throws -> String {
+        guard let list = store.calendar(withIdentifier: listID) else { throw Problem.noList }
         guard list.allowsContentModifications else { throw Problem.readOnly }
         let reminder = EKReminder(eventStore: store)
-        reminder.title = title
         reminder.calendar = list
-        try await save(reminder)
-    }
-
-    func edit(_ id: String, _ edit: TaskEdit) async throws {
-        guard !edit.isEmpty else { return }
-        let reminder = try await find(id)
         edit.apply(to: reminder)
-        try await save(reminder)
+        try save(reminder)
+        return reminder.calendarItemIdentifier
     }
 
-    func setCompleted(_ id: String, _ isCompleted: Bool) async throws {
-        let reminder = try await find(id)
+    func edit(_ id: String, _ edit: TaskEdit) throws {
+        guard !edit.isEmpty else { return }
+        let reminder = try find(id)
+        edit.apply(to: reminder)
+        try save(reminder)
+    }
+
+    func setCompleted(_ id: String, _ isCompleted: Bool) throws {
+        let reminder = try find(id)
         reminder.isCompleted = isCompleted
-        try await save(reminder)
+        try save(reminder)
     }
 
-    private func find(_ id: String) async throws -> EKReminder {
+    private func find(_ id: String) throws -> EKReminder {
         guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
-            await reload()
             throw Problem.missing
         }
         // Pick up changes made elsewhere since the list was loaded.
@@ -205,15 +190,13 @@ final class AppleReminders: ObservableObject {
         return reminder
     }
 
-    private func save(_ reminder: EKReminder) async throws {
+    private func save(_ reminder: EKReminder) throws {
         do {
             try store.save(reminder, commit: true)
         } catch {
             store.reset()
-            await reload()
             throw error
         }
-        await reload()
     }
 
     private func updateAccess() {
@@ -233,7 +216,9 @@ extension AppleTask {
         due = reminder.dueDateComponents
         importance = Importance(priority: reminder.priority)
         isRepeating = reminder.hasRecurrenceRules
+        listID = reminder.calendar?.calendarIdentifier ?? ""
         listName = reminder.calendar?.title ?? ""
         canEdit = reminder.calendar?.allowsContentModifications ?? false
+        created = reminder.creationDate
     }
 }

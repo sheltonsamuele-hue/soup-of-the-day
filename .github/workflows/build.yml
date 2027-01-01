@@ -41,8 +41,13 @@ jobs:
           xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
           mkdir -p dist
           shot() { jq -r --arg n "$1" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName' build/shots/manifest.json; }
-          cp "build/shots/$(shot install-test)" dist/screenshot.png
+          cp "build/shots/$(shot home)" dist/screenshot.png
           cp "build/shots/$(shot reminders)" dist/reminders.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: build/shots
 
       - name: Collect evidence
         if: failure()

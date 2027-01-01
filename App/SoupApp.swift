@@ -1,33 +1,52 @@
+import EventKit
 import SwiftUI
-import UserNotifications
 
 @main
 struct SoupApp: App {
-    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @StateObject private var model: KitchenModel
+    @Environment(\.scenePhase) private var phase
+    private let ticker = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+
+    init() {
+        #if DEBUG
+        // Screen tests start from an empty list.
+        if ProcessInfo.processInfo.arguments.contains("-startEmpty") {
+            let store = KitchenStore.current()
+            try? FileManager.default.removeItem(at: store.fileURL)
+            try? FileManager.default.removeItem(at: store.directory.appendingPathComponent("task.json"))
+        }
+        #endif
+        _model = StateObject(wrappedValue: KitchenModel())
+    }
 
     var body: some Scene {
         WindowGroup {
-            InstallTestView()
-                .preferredColorScheme(.light)
+            Group {
+                if let problem = model.loadProblem {
+                    RecoveryView(reason: problem)
+                } else {
+                    HomeView()
+                }
+            }
+            .environmentObject(model)
+            .tint(Color.sage)
+            .preferredColorScheme(.light)
+            .alert("That didn’t work", isPresented: .init(
+                get: { model.problem != nil && model.sheet == nil }, set: { if !$0 { model.problem = nil } }
+            )) {
+                Button("OK") {}
+            } message: {
+                Text(model.problem ?? "")
+            }
+            .onChange(of: phase, initial: true) {
+                guard phase == .active else { return }
+                model.tick()
+                model.syncSoon()
+            }
+            .onReceive(ticker) { _ in model.tick() }
+            .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
+                model.syncSoon()
+            }
         }
-    }
-}
-
-final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
-    func application(
-        _ application: UIApplication,
-        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
-    ) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
-        return true
-    }
-
-    // Show the reminder even if the app is still open.
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .sound])
     }
 }

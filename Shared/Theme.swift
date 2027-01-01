@@ -1,72 +1,149 @@
 import SwiftUI
 
 extension Color {
-    static let linen = Color(red: 0.965, green: 0.945, blue: 0.902)
-    static let enamel = Color(red: 0.984, green: 0.969, blue: 0.925)
-    static let iron = Color(red: 0.239, green: 0.227, blue: 0.208)
-    static let mutedInk = Color(red: 0.396, green: 0.369, blue: 0.322)
-    static let sage = Color(red: 0.349, green: 0.404, blue: 0.310)
-    static let broth = Color(red: 0.788, green: 0.557, blue: 0.329)
-    static let clay = Color(red: 0.66, green: 0.29, blue: 0.17)
+    init(hex: UInt32) {
+        self.init(
+            red: Double(hex >> 16 & 0xFF) / 255, green: Double(hex >> 8 & 0xFF) / 255, blue: Double(hex & 0xFF) / 255
+        )
+    }
+
+    static let linen = Color(hex: 0xF6F1E6)
+    static let enamel = Color(hex: 0xFDFAF2)
+    static let iron = Color(hex: 0x3D3A35)
+    static let mutedInk = Color(hex: 0x655E52)
+    static let line = Color(hex: 0x8F836D)
+    static let sage = Color(hex: 0x59674F)
+    static let paleSage = Color(hex: 0xDFE3D3)
+    static let broth = Color(hex: 0xC98E54)
 }
 
-/// The little pot, drawn in a 120 x 100 space and scaled to fit.
-struct PotView: View {
-    var body: some View {
-        Canvas { context, size in
-            let scale = min(size.width / 120, size.height / 100)
-            context.translateBy(x: (size.width - 120 * scale) / 2, y: (size.height - 100 * scale) / 2)
-            context.scaleBy(x: scale, y: scale)
+extension Font {
+    static let soupTitle = Font.system(.title, design: .serif)
+    static let soupHeading = Font.system(.title3, design: .serif)
+}
 
-            for x in [5.0, 97.0] {
-                context.stroke(
-                    Path(roundedRect: CGRect(x: x, y: 40, width: 18, height: 16), cornerRadius: 8),
-                    with: .color(Color(red: 0.80, green: 0.75, blue: 0.66)), lineWidth: 5
-                )
-            }
-            var body = Path()
-            body.move(to: CGPoint(x: 15, y: 26))
-            body.addCurve(to: CGPoint(x: 30, y: 92), control1: CGPoint(x: 15, y: 56), control2: CGPoint(x: 20, y: 82))
-            body.addQuadCurve(to: CGPoint(x: 90, y: 92), control: CGPoint(x: 60, y: 98))
-            body.addCurve(to: CGPoint(x: 105, y: 26), control1: CGPoint(x: 100, y: 82), control2: CGPoint(x: 105, y: 56))
-            body.closeSubpath()
-            context.fill(body, with: .linearGradient(
-                Gradient(colors: [.enamel, Color(red: 0.84, green: 0.79, blue: 0.70)]),
-                startPoint: CGPoint(x: 15, y: 50), endPoint: CGPoint(x: 105, y: 50)
-            ))
-            func ellipse(_ rect: CGRect, _ color: Color) {
-                context.fill(Path(ellipseIn: rect), with: .color(color))
-            }
-            ellipse(CGRect(x: 13, y: 14, width: 94, height: 24), .iron)
-            ellipse(CGRect(x: 17, y: 17, width: 86, height: 18), .broth)
-            ellipse(CGRect(x: 32, y: 21, width: 12, height: 8), Color(red: 0.79, green: 0.46, blue: 0.29))
-            ellipse(CGRect(x: 56, y: 19, width: 14, height: 7), Color(red: 0.50, green: 0.56, blue: 0.42))
-            ellipse(CGRect(x: 78, y: 23, width: 10, height: 7), Color(red: 0.79, green: 0.46, blue: 0.29))
-            ellipse(CGRect(x: 44, y: 56, width: 4.5, height: 4.5), .iron)
-            ellipse(CGRect(x: 71.5, y: 56, width: 4.5, height: 4.5), .iron)
-            var smile = Path()
-            smile.move(to: CGPoint(x: 54, y: 64))
-            smile.addQuadCurve(to: CGPoint(x: 66, y: 64), control: CGPoint(x: 60, y: 70))
-            context.stroke(smile, with: .color(.iron), style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+enum Mood { case awake, happy, asleep }
+
+extension GraphicsContext {
+    private func oval(_ x: CGFloat, _ y: CGFloat, _ rx: CGFloat, _ ry: CGFloat, _ color: Color) {
+        fill(Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: rx * 2, height: ry * 2)), with: .color(color))
+    }
+
+    private func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat, _ color: Color) {
+        fill(Path(roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerRadius: r), with: .color(color))
+    }
+
+    /// One ingredient, about 26 points wide, centered on a point.
+    func draw(_ ingredient: Ingredient, at p: CGPoint) {
+        let x = p.x, y = p.y
+        switch ingredient {
+        case .carrot:
+            oval(x, y, 12, 8, Color(hex: 0xC9774A))
+            oval(x, y - 1, 5, 3, Color(hex: 0xE0A173))
+        case .onion:
+            oval(x, y, 13, 8, Color(hex: 0xE9D9B8))
+            stroke(Path(ellipseIn: CGRect(x: x - 8, y: y - 4.5, width: 16, height: 9)),
+                   with: .color(Color(hex: 0xC4A98A)), lineWidth: 1.6)
+        case .potato:
+            box(x - 11, y - 7, 22, 14, 4, Color(hex: 0xD9B978))
+            box(x - 11, y - 7, 22, 6, 3, Color(hex: 0xECD5A0))
+        case .herb:
+            var leaf = Path()
+            leaf.move(to: CGPoint(x: x - 14, y: y))
+            leaf.addCurve(to: CGPoint(x: x + 14, y: y), control1: CGPoint(x: x - 7, y: y - 10), control2: CGPoint(x: x + 7, y: y - 10))
+            leaf.addCurve(to: CGPoint(x: x - 14, y: y), control1: CGPoint(x: x + 7, y: y + 8), control2: CGPoint(x: x - 7, y: y + 8))
+            fill(leaf, with: .color(Color(hex: 0x7F8F6B)))
+            var vein = Path()
+            vein.move(to: CGPoint(x: x - 10, y: y))
+            vein.addLine(to: CGPoint(x: x + 10, y: y))
+            stroke(vein, with: .color(Color(hex: 0x5F6F50)), lineWidth: 1.5)
+        case .mushroom:
+            var cap = Path()
+            cap.move(to: CGPoint(x: x - 13, y: y))
+            cap.addCurve(to: CGPoint(x: x + 13, y: y), control1: CGPoint(x: x - 12, y: y - 14), control2: CGPoint(x: x + 12, y: y - 14))
+            cap.closeSubpath()
+            fill(cap, with: .color(Color(hex: 0xA98A68)))
+            box(x - 5, y, 10, 7, 2, Color(hex: 0xF0E6D4))
+        case .tomato:
+            oval(x, y, 12, 8, Color(hex: 0xB5533C))
+            oval(x - 4, y - 3, 3.5, 2, Color(hex: 0xDD8A72))
         }
-        .accessibilityHidden(true)
+    }
+
+    /// The pot's face, centered on a point. Made for a pot about 210 points wide.
+    func drawFace(_ mood: Mood, at p: CGPoint) {
+        func curve(_ a: (CGFloat, CGFloat), _ c: (CGFloat, CGFloat), _ b: (CGFloat, CGFloat)) {
+            var path = Path()
+            path.move(to: CGPoint(x: p.x + a.0, y: p.y + a.1))
+            path.addQuadCurve(to: CGPoint(x: p.x + b.0, y: p.y + b.1), control: CGPoint(x: p.x + c.0, y: p.y + c.1))
+            stroke(path, with: .color(.iron), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
+        }
+        switch mood {
+        case .awake:
+            oval(p.x - 26, p.y, 4.2, 4.2, .iron)
+            oval(p.x + 26, p.y, 4.2, 4.2, .iron)
+            curve((-8, 9), (0, 16), (8, 9))
+        case .happy:
+            curve((-31, 2), (-25.5, -8), (-20, 2))
+            curve((20, 2), (25.5, -8), (31, 2))
+            curve((-11, 7), (0, 23), (11, 7))
+        case .asleep:
+            curve((-32, -1), (-26, 7), (-20, -1))
+            curve((20, -1), (26, 7), (32, -1))
+            curve((-6, 11), (0, 16), (6, 11))
+        }
+        oval(p.x - 42, p.y + 13, 9, 5, Color(hex: 0xD99F80).opacity(0.45))
+        oval(p.x + 42, p.y + 13, 9, 5, Color(hex: 0xD99F80).opacity(0.45))
     }
 }
 
-/// What the Home Screen widget shows. The app reuses it as a preview.
-struct TaskCard: View {
-    let title: String
+enum PotLayout {
+    /// Where ingredients float, in the kitchen scene's 390 x 480 space.
+    static let spots: [CGPoint] = [
+        (164, 292), (250, 291), (207, 280), (190, 300), (233, 300), (134, 284), (281, 285), (152, 301), (168, 277), (262, 300),
+    ].map { CGPoint(x: $0.0, y: $0.1) }
+
+    /// The newest ingredients, each staying in its own spot as more arrive.
+    static func placed(_ items: [Ingredient]) -> [(Ingredient, CGPoint)] {
+        items.enumerated().suffix(spots.count).map { ($0.element, spots[$0.offset % spots.count]) }
+    }
+}
+
+/// The pot on its own, for the widget and the recipe book.
+struct PotView: View {
+    let items: [Ingredient]
+    var mood: Mood? = .awake
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            PotView().frame(width: 62, height: 52)
-            Spacer(minLength: 0)
-            Text(title)
-                .font(.system(.headline, design: .serif))
-                .foregroundStyle(Color.iron)
-                .lineLimit(3)
-                .minimumScaleFactor(0.8)
+        Canvas { context, size in
+            // Same coordinates as the kitchen scene, cropped to the pot.
+            let frame = CGRect(x: 76, y: 258, width: 264, height: 164)
+            let scale = min(size.width / frame.width, size.height / frame.height)
+            context.translateBy(x: (size.width - frame.width * scale) / 2, y: (size.height - frame.height * scale) / 2)
+            context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: -frame.minX, y: -frame.minY)
+
+            for x in [82.0, 296.0] {
+                context.stroke(
+                    Path(ellipseIn: CGRect(x: x, y: 318, width: 38, height: 28)),
+                    with: .color(Color(hex: 0xD6CAB4)), lineWidth: 10
+                )
+            }
+            var pot = Path()
+            pot.move(to: CGPoint(x: 103, y: 286))
+            pot.addCurve(to: CGPoint(x: 124, y: 412), control1: CGPoint(x: 103, y: 350), control2: CGPoint(x: 112, y: 394))
+            pot.addQuadCurve(to: CGPoint(x: 292, y: 412), control: CGPoint(x: 208, y: 424))
+            pot.addCurve(to: CGPoint(x: 313, y: 286), control1: CGPoint(x: 304, y: 394), control2: CGPoint(x: 313, y: 350))
+            pot.closeSubpath()
+            context.fill(pot, with: .linearGradient(
+                Gradient(colors: [Color(hex: 0xFBF7EC), Color(hex: 0xEFE8D5), Color(hex: 0xCFC4AE)]),
+                startPoint: CGPoint(x: 103, y: 350), endPoint: CGPoint(x: 313, y: 350)
+            ))
+            context.fill(Path(ellipseIn: CGRect(x: 101, y: 262, width: 214, height: 48)), with: .color(.iron))
+            context.fill(Path(ellipseIn: CGRect(x: 109, y: 268, width: 198, height: 36)), with: .color(.broth))
+            for (ingredient, spot) in PotLayout.placed(items) { context.draw(ingredient, at: spot) }
+            if let mood { context.drawFace(mood, at: CGPoint(x: 206, y: 354)) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityHidden(true)
     }
 }

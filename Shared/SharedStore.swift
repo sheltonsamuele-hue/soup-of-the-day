@@ -20,38 +20,73 @@ enum AppGroup {
     }
 }
 
-struct SavedTask: Codable, Equatable {
-    var title: String
-    var savedAt: Date
+enum StoreProblem: LocalizedError {
+    case newerVersion
+
+    var errorDescription: String? { "This was saved by a newer version of the app. Update the app first." }
 }
 
-struct TaskStore {
-    let fileURL: URL
+/// The one file everything is saved in. A backup is a copy of it.
+struct KitchenStore {
+    let directory: URL
     /// False when the widget cannot see what the app saves.
     let isShared: Bool
 
-    init(directory: URL, isShared: Bool) {
-        fileURL = directory.appendingPathComponent("task.json")
-        self.isShared = isShared
-    }
+    var fileURL: URL { directory.appendingPathComponent("kitchen.json") }
 
-    static func current() -> TaskStore {
+    static func current() -> KitchenStore {
         if let shared = AppGroup.containerURL {
-            return TaskStore(directory: shared, isShared: true)
+            return KitchenStore(directory: shared, isShared: true)
         }
-        return TaskStore(directory: .documentsDirectory, isShared: false)
+        return KitchenStore(directory: .documentsDirectory, isShared: false)
     }
 
-    func load() throws -> SavedTask? {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
-        return try JSONDecoder().decode(SavedTask.self, from: Data(contentsOf: fileURL))
+    static func decode(_ data: Data) throws -> Kitchen {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        return try decoder.decode(Kitchen.self, from: data)
     }
 
-    func save(_ task: SavedTask) throws {
+    static func encode(_ kitchen: Kitchen) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .millisecondsSince1970
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(kitchen)
+    }
+
+    /// Nil when nothing has been saved yet.
+    func load() throws -> Kitchen? {
+        if FileManager.default.fileExists(atPath: fileURL.path) {
+            return try Self.decode(Data(contentsOf: fileURL))
+        }
+        return installTestTask()
+    }
+
+    func save(_ kitchen: Kitchen) throws {
         // The widget also needs to read this while the phone is locked.
-        try JSONEncoder().encode(task).write(
+        try Self.encode(kitchen).write(
             to: fileURL,
             options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
         )
+    }
+
+    /// Keeps a copy of the current file before something replaces it.
+    func setAside(now: Date = .now) throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        let name = "kitchen-before-\(Int(now.timeIntervalSince1970 * 1000)).json"
+        try FileManager.default.copyItem(at: fileURL, to: directory.appendingPathComponent(name))
+    }
+
+    /// Brings over the one task the install test saved.
+    private func installTestTask() -> Kitchen? {
+        struct SavedTask: Decodable {
+            let title: String
+            let savedAt: Date
+        }
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent("task.json")),
+              let old = try? JSONDecoder().decode(SavedTask.self, from: data) else { return nil }
+        var kitchen = Kitchen()
+        kitchen.tasks = [SoupTask(title: old.title, made: old.savedAt)]
+        return kitchen
     }
 }
