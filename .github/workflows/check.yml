@@ -13,15 +13,4 @@ jobs:
       - name: Check
         shell: /bin/bash {0}
         run: |
-          csrutil status
-          D=/private/var/protected/trustd/SupplementalsAssets
-          ls -lOd /private/var/protected/trustd $D
-          ls -la /System/Library/AssetsV2 | grep -i trust
-          ls -la /System/Library/Security/Certificates.bundle/Contents/Resources | grep -iE "CTLogs|AssetVersion"
-          defaults read /System/Library/Security/Certificates.bundle/Contents/Resources/AssetVersion
-          echo "== killall"; sudo killall trustd; echo "exit $?"; sleep 15
-          ls -la $D; plutil -p $D/OTAPKIContext.plist
-          echo "== reset"; sudo mv $D /private/var/tmp/soup-trust-backup; echo "mv $?"; sudo killall trustd; sleep 20
-          ls -la $D; plutil -p $D/OTAPKIContext.plist
-          /bin/bash check.sh
-          echo "== log"; log show --last 3m --style compact --predicate 'process == "trustd" AND category == "OTATrust"' | cut -c1-230 | tail -25
+          echo "== before"; /bin/bash check.sh; sudo killall trustd; sleep 20; echo "== after"; /bin/bash check.sh
