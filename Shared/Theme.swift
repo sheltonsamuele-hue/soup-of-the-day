@@ -99,9 +99,11 @@ extension GraphicsContext {
 
 enum PotLayout {
     /// Where ingredients float, in the kitchen scene's 390 x 480 space.
-    static let spots: [CGPoint] = [
-        (164, 292), (250, 291), (207, 280), (190, 300), (233, 300), (134, 284), (281, 285), (152, 301), (168, 277), (262, 300),
-    ].map { CGPoint(x: $0.0, y: $0.1) }
+    static let spots: [CGPoint] = {
+        let x: [CGFloat] = [164, 250, 207, 190, 233, 134, 281, 152, 168, 262]
+        let y: [CGFloat] = [292, 291, 280, 300, 300, 284, 285, 301, 277, 300]
+        return zip(x, y).map { CGPoint(x: $0, y: $1) }
+    }()
 
     /// The newest ingredients, each staying in its own spot as more arrive.
     static func placed(_ items: [Ingredient]) -> [(Ingredient, CGPoint)] {

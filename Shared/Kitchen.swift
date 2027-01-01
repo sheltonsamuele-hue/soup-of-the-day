@@ -104,17 +104,26 @@ struct Kitchen: Codable, Equatable {
 
     /// Every task that can be done now, best first.
     func ranked(now: Date, quick: Bool = false) -> [SoupTask] {
-        func order(_ task: SoupTask) -> (Int, Int, Day, Int, Int) {
-            let lead = task.id == run?.taskID ? 0 : task.id == pinned ? 1 : 2
-            return (lead, -score(task, now: now), task.due ?? Day(year: 9999, month: 1, day: 1),
-                    task.dueMinute ?? 1440, estimate(task))
+        let running = run?.taskID
+        let ready = tasks.filter { task in
+            if task.isLetGo { return false }
+            if task.id == running { return true }
+            if task.isHidden(at: now) { return false }
+            return !quick || estimate(task) <= 15
         }
-        return tasks
-            .filter { !$0.isLetGo && ($0.id == run?.taskID || !$0.isHidden(at: now)) }
-            .filter { !quick || $0.id == run?.taskID || estimate($0) <= 15 }
-            .map { (order($0), $0) }
-            .sorted { $0.0 == $1.0 ? $0.1.made < $1.1.made : $0.0 < $1.0 }
-            .map(\.1)
+        let ranks = Dictionary(ready.map { ($0.id, rank($0, now: now)) }, uniquingKeysWith: { first, _ in first })
+        return ready.sorted { a, b in
+            guard let x = ranks[a.id], let y = ranks[b.id], x != y else { return a.made < b.made }
+            return x.lexicographicallyPrecedes(y)
+        }
+    }
+
+    /// Smaller comes first, compared number by number.
+    private func rank(_ task: SoupTask, now: Date) -> [Int] {
+        var lead = 2
+        if task.id == run?.taskID { lead = 0 } else if task.id == pinned { lead = 1 }
+        let days: Int = task.due?.days(after: Day(now)) ?? Int.max
+        return [lead, -score(task, now: now), days, task.dueMinute ?? 1440, estimate(task)]
     }
 
     /// When the top task could change without anyone touching the app.

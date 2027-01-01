@@ -124,12 +124,13 @@ struct HelpView: View {
         .navigationTitle("Ask for help")
         .onAppear {
             guard message.isEmpty else { return }
-            let due = Wording.due(task, now: model.now).map {
-                $0.hasPrefix("Was") ? "It w\($0.dropFirst())" : "It’s d\($0.dropFirst())"
+            var reason = "I’m short on time."
+            if let due = Wording.due(task, now: model.now) {
+                let start = due.hasPrefix("Was") ? "It w" : "It’s d"
+                reason = "\(start)\(due.dropFirst()), and I’m short on time."
             }
-            message = "Hi, could you help me with “\(task.title)”? "
-                + (due.map { "\($0), and I’m short on time. " } ?? "I’m short on time. ")
-                + "I expect it to take about \(Wording.duration(model.kitchen.estimate(task))). Could you take it on, or part of it?"
+            let time = Wording.duration(model.kitchen.estimate(task))
+            message = "Hi, could you help me with “\(task.title)”? \(reason) I expect it to take about \(time). Could you take it on, or part of it?"
         }
     }
 }
