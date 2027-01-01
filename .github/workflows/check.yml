@@ -7,16 +7,9 @@ permissions:
 jobs:
   check:
     runs-on: macos-15-intel
-    timeout-minutes: 8
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - name: Check
         run: |
-          sw_vers
-          { sed -n '/^reachable() {/,/^JS$/p' install.sh; echo '}'; } > probe.sh; . ./probe.sh
-          for s in https://mac-ani.jkcoxson.com https://new.ani.sidestore.io https://ani.sidestore.io https://ani.sidestore.app https://ani.sidestore.zip https://ani.846969.xyz https://expired.badssl.com https://api.github.com; do
-            if reachable $s; then echo "RESULT pass $s"; else echo "RESULT fail $s"; fi
-            curl -s -m 10 $s/v3/client_info | head -c 130 | tr '\n' ' ' | sed 's/^/   /' || true; echo
-          done
-          echo "== full installer"
-          /bin/bash install.sh </dev/null 2>&1 | tr '\r' '\n' | grep -v '#' || true
+          ls -la /private/var/protected/trustd 2>&1 | head; time /bin/bash check.sh
