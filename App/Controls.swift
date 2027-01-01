@@ -48,6 +48,14 @@ struct ToastView: View {
                 .frame(minHeight: 44)
                 .padding(.horizontal, 8)
             }
+            if let overload = toast.overload {
+                Button("Get help") {
+                    model.toast = nil
+                    model.sheet = .help(overload.task, over: overload.over)
+                }
+                .frame(minHeight: 44)
+                .padding(.horizontal, 8)
+            }
             if toast.canUndo {
                 Button("Undo") { model.undoLast() }
                     .frame(minHeight: 44)
@@ -64,7 +72,7 @@ struct ToastView: View {
         .padding(.horizontal, 14)
         .task(id: toast.id) {
             UIAccessibility.post(notification: .announcement, argument: toast.text)
-            try? await Task.sleep(for: .seconds(toast.canUndo || toast.fix != nil ? 12 : 3.5))
+            try? await Task.sleep(for: .seconds(toast.canUndo || toast.fix != nil || toast.overload != nil ? 12 : 3.5))
             if !Task.isCancelled, model.toast?.id == toast.id { model.toast = nil }
         }
     }

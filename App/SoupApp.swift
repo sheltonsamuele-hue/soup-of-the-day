@@ -1,8 +1,10 @@
 import EventKit
 import SwiftUI
+import UserNotifications
 
 @main
 struct SoupApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model: KitchenModel
     @Environment(\.scenePhase) private var phase
     private let ticker = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
@@ -16,7 +18,7 @@ struct SoupApp: App {
             try? FileManager.default.removeItem(at: store.directory.appendingPathComponent("task.json"))
         }
         #endif
-        _model = StateObject(wrappedValue: KitchenModel())
+        _model = StateObject(wrappedValue: KitchenModel.shared)
     }
 
     var body: some Scene {
@@ -42,11 +44,55 @@ struct SoupApp: App {
                 guard phase == .active else { return }
                 model.tick()
                 model.syncSoon()
+                Task { await model.refreshAccess() }
             }
             .onReceive(ticker) { _ in model.tick() }
             .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
                 model.syncSoon()
+                model.calendarChanged()
             }
+        }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+    ) -> Bool {
+        UNUserNotificationCenter.current().delegate = self
+        NoticeCenter.registerButtons()
+        return true
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        // The timer's own notice is only there for its buttons.
+        completionHandler(notification.request.identifier == NoticeCenter.runningID ? [.list] : [.banner, .list, .sound])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let content = response.notification.request.content
+        let taskID = (content.userInfo["task"] as? String).flatMap(UUID.init(uuidString:))
+        let action = NoticeCenter.Action(rawValue: response.actionIdentifier)
+        let style = Notice.Style(rawValue: content.categoryIdentifier)
+        Task { @MainActor in
+            let model = KitchenModel.shared
+            if let action, let taskID {
+                await model.handle(action, taskID: taskID)
+            } else if style == .review {
+                model.sheet = .day
+            } else if style == .overload, let task = model.kitchen.task(taskID) {
+                model.sheet = .help(task, over: model.overload?.over)
+            }
+            completionHandler()
         }
     }
 }

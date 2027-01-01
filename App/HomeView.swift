@@ -6,7 +6,7 @@ struct HomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            KitchenScene(items: model.kitchen.pot.items.map(\.ingredient), mood: model.isHappy ? .happy : .awake)
+            KitchenScene(items: model.kitchen.pot.items.map(\.ingredient), mood: isOff ? .asleep : model.isHappy ? .happy : .awake)
                 .frame(minHeight: 96, maxHeight: .infinity)
                 .overlay(alignment: .top) {
                     if let toast = model.toast, model.sheet == nil { ToastView(toast: toast).padding(.top, 8) }
@@ -30,6 +30,9 @@ struct HomeView: View {
             case .list: TaskListView()
             case .book: BookView()
             case .settings: SettingsView()
+            case .day: MyDayView()
+            case .timeOff: TimeOffView()
+            case .help(let task, let over): SheetPage(title: "Ask for help") { HelpView(task: task, over: over) }
             case .later(let task): LaterView(task: task)
             case .stuck(let task): StuckView(task: task)
             case .fix(let item, let suggestion, let ranFor): FixTimeView(item: item, suggestion: suggestion, ranFor: ranFor)
@@ -38,19 +41,36 @@ struct HomeView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("\(model.now.formatted(.dateTime.weekday(.wide)))’s soup")
-                .font(.soupHeading)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            if !model.kitchen.pot.items.isEmpty {
-                Text("\(model.kitchen.pot.items.count) done")
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(model.now.formatted(.dateTime.weekday(.wide)))’s soup")
+                    .font(.soupHeading)
+                    .accessibilityAddTraits(.isHeader)
+                Text(summary)
                     .font(.subheadline)
                     .foregroundStyle(Color.mutedInk)
+                    .accessibilityIdentifier("summary")
+            }
+            Spacer()
+            if !isOff {
+                Button("Time off") { model.sheet = .timeOff }
+                    .buttonStyle(PlainButton())
+                    .fixedSize()
             }
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 12)
+    }
+
+    private var isOff: Bool { model.kitchen.isOff(at: model.now) }
+
+    private var summary: String {
+        var parts: [String] = []
+        let done = model.kitchen.pot.items.count, free = model.freeToday
+        if done > 0 { parts.append("\(done) done") }
+        if !isOff, free > 0 { parts.append("\(Wording.duration(free)) free today") }
+        if parts.isEmpty { return isOff ? "Time off" : "No free time left today" }
+        return parts.joined(separator: ", ")
     }
 
     private var panel: some View {
@@ -64,7 +84,10 @@ struct HomeView: View {
                     .background(Color(hex: 0xF6DCCB), in: RoundedRectangle(cornerRadius: 8))
                     .foregroundStyle(Color(hex: 0x5C2A17))
             }
-            if let task = model.ranked.first {
+            if isOff, let back = model.kitchen.offUntil {
+                message("Enjoy your time off", "It’s quiet until you’re back \(Wording.back(back, now: model.now)). Your tasks will be here.",
+                        button: "I’m back") { model.comeBack() }
+            } else if let task = model.ranked.first {
                 current(task)
             } else if model.isQuick {
                 message("Nothing fits in 15 minutes", "Your other tasks need longer.", button: "Show longer tasks") {
@@ -107,6 +130,18 @@ struct HomeView: View {
         }
         .foregroundStyle(Color.mutedInk)
         .fixedSize(horizontal: false, vertical: true)
+        if run == nil, let overload = model.overload {
+            Button { model.sheet = .help(overload.task, over: overload.over) } label: {
+                Text(Wording.overload(overload, now: model.now))
+                    .font(.subheadline)
+                    .multilineTextAlignment(.leading)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color(hex: 0xF6DCCB), in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(Color(hex: 0x5C2A17))
+            }
+            .buttonStyle(.plain)
+        }
         if run != nil {
             Button("Done, into the pot") { model.finish(task) }.buttonStyle(SoupButton())
         } else {
@@ -139,6 +174,7 @@ struct HomeView: View {
             tab("Add", "plus", .add)
             tab("All tasks", "list.bullet", .list)
             tab("Recipes", "book", .book)
+            tab("My day", "clock", .day)
             tab("Settings", "gearshape", .settings)
         }
         .overlay(alignment: .top) { Color.line.opacity(0.6).frame(height: 1) }

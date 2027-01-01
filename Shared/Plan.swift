@@ -123,6 +123,15 @@ extension Kitchen {
         return Int(total / 60 * 0.85)
     }
 
+    /// Free minutes of either kind, counting overlapping hours once.
+    func freeMinutes(on day: Day, now: Date, busy: [DateInterval]) -> Int {
+        let work = openings(.work, on: day, now: now, busy: busy)
+        let rest = openings(.personal, on: day, now: now, busy: busy).flatMap { gap in
+            work.reduce([gap]) { left, taken in left.flatMap { $0.subtracting(taken) } }
+        }
+        return Int((work + rest).reduce(0) { $0 + $1.duration } / 60 * 0.85)
+    }
+
     /// What's left of a task after the time already put in.
     func remaining(_ task: SoupTask, now: Date) -> Int {
         var spent = task.spent

@@ -101,19 +101,24 @@ struct ShrinkView: View {
 /// Drafts a message. The person picks who gets it and sends it.
 struct HelpView: View {
     let task: SoupTask
+    var over: Int?
     @EnvironmentObject private var model: KitchenModel
     @State private var message = ""
+
+    private var helper: Helper? { model.kitchen.plan.helper(for: task.kind) }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if let over { Text("You’re \(Wording.duration(over)) over. Handing off “\(task.title)” would help most.") }
+                if let helper { Text("Message for \(helper.name)").font(.headline) }
                 TextField("Message", text: $message, axis: .vertical)
                     .lineLimit(5...12)
                     .textFieldStyle(.roundedBorder)
-                ShareLink(item: message) { Text("Choose who to ask") }
+                ShareLink(item: message) { Text(helper.map { "Send to \($0.name)" } ?? "Choose who to ask") }
                     .buttonStyle(SoupButton())
                     .disabled(message.isEmpty)
-                Text("Nothing is sent until you send it.")
+                Text("You pick the app and send it yourself. Save people who can help in My day.")
                     .font(.subheadline)
                     .foregroundStyle(Color.mutedInk)
             }
@@ -130,7 +135,7 @@ struct HelpView: View {
                 reason = "\(start)\(due.dropFirst()), and I’m short on time."
             }
             let time = Wording.duration(model.kitchen.estimate(task))
-            message = "Hi, could you help me with “\(task.title)”? \(reason) I expect it to take about \(time). Could you take it on, or part of it?"
+            message = "Hi\(helper.map { " \($0.name)" } ?? ""), could you help me with “\(task.title)”? \(reason) I expect it to take about \(time). Could you take it on, or part of it?"
         }
     }
 }

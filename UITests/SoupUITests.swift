@@ -24,6 +24,10 @@ final class SoupUITests: XCTestCase {
         button.tap()
     }
 
+    private func summary(_ text: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "identifier == 'summary' AND label BEGINSWITH %@", text)).firstMatch
+    }
+
     private func addTask(_ title: String) {
         tap("Add")
         let field = app.descendants(matching: .any)["titleField"].firstMatch
@@ -47,13 +51,13 @@ final class SoupUITests: XCTestCase {
 
         tap("Start")
         tap("Done, into the pot")
-        XCTAssertTrue(app.staticTexts["1 done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(summary("1 done").waitForExistence(timeout: 10))
         shot("done")
         // Undo picks up where it was, still cooking.
         tap("Undo")
         expectCurrent("Call the dentist")
         tap("Done, into the pot")
-        XCTAssertTrue(app.staticTexts["1 done"].waitForExistence(timeout: 10))
+        XCTAssertTrue(summary("1 done").waitForExistence(timeout: 10))
 
         addTask("Water the plants")
         tap("Today")
@@ -65,7 +69,7 @@ final class SoupUITests: XCTestCase {
         app.terminate()
         app.launch()
         expectCurrent("Water the plants")
-        XCTAssertTrue(app.staticTexts["1 done"].exists)
+        XCTAssertTrue(summary("1 done").exists)
         shot("home")
 
         tap("Not now")
@@ -91,6 +95,47 @@ final class SoupUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Herb soup"].waitForExistence(timeout: 10), app.debugDescription)
         shot("book")
         tap("Close")
+    }
+
+    func testPlanTheDayAndTakeTimeOff() {
+        tap("My day", timeout: 30)
+        shot("day")
+        tap("Hours and block-outs")
+        XCTAssertTrue(app.staticTexts["Work hours"].waitForExistence(timeout: 10), app.debugDescription)
+        shot("hours")
+        app.navigationBars.buttons["My day"].firstMatch.tap()
+        tap("Reminders and nudges")
+        XCTAssertTrue(app.buttons["Turn on notifications"].waitForExistence(timeout: 10), app.debugDescription)
+        shot("notices")
+        tap("Add 1:00 PM")
+        XCTAssertTrue(app.buttons["Remove 1:00 PM"].waitForExistence(timeout: 10))
+        tap("Close")
+
+        // Four hours never fit in the standard three and a half hour evening.
+        addTask("Paint the fence")
+        tap("Today")
+        let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Time'")).firstMatch
+        time.tap()
+        tap("4\u{00A0}h")
+        tap("Save")
+        expectCurrent("Paint the fence")
+        let warning = app.buttons.matching(NSPredicate(format: "label CONTAINS 'over your free time'")).firstMatch
+        XCTAssertTrue(warning.waitForExistence(timeout: 10), app.debugDescription)
+        shot("overload")
+        warning.tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'would help most'")).firstMatch.waitForExistence(timeout: 10))
+        shot("help")
+        tap("Close")
+
+        tap("Time off")
+        shot("timeoff")
+        tap("Rest of today")
+        XCTAssertTrue(app.staticTexts["Enjoy your time off"].waitForExistence(timeout: 10), app.debugDescription)
+        shot("resting")
+        app.terminate()
+        app.launch()
+        tap("I’m back", timeout: 30)
+        expectCurrent("Paint the fence")
     }
 
     /// Runs against the simulator's real Reminders data.

@@ -17,6 +17,9 @@ struct SettingsView: View {
                     Text(remindersNote)
                 }
                 Section {
+                    Text("Your hours, calendar, reminders and helpers are in My day.")
+                }
+                Section {
                     Button("Save a backup") {
                         do {
                             backup = BackupFile(data: try model.backup())

@@ -7,10 +7,13 @@ struct Toast: Equatable {
     /// The finished item whose time can be corrected.
     var fix: Finished?
     var canUndo = false
+    /// Set when what was just saved doesn't fit.
+    var overload: Overload?
 }
 
 enum Sheet: Identifiable, Equatable {
-    case add, list, book, settings
+    case add, list, book, settings, day, timeOff
+    case help(SoupTask, over: Int?)
     case later(SoupTask)
     case stuck(SoupTask)
     case fix(Finished, suggestion: Int, ranFor: Int?)
@@ -21,6 +24,9 @@ enum Sheet: Identifiable, Equatable {
         case .list: "list"
         case .book: "book"
         case .settings: "settings"
+        case .day: "day"
+        case .timeOff: "timeOff"
+        case .help(let task, _): "help-\(task.id)"
         case .later(let task): "later-\(task.id)"
         case .stuck(let task): "stuck-\(task.id)"
         case .fix(let item, _, _): "fix-\(item.id)"
@@ -38,6 +44,12 @@ final class KitchenModel: ObservableObject {
     @Published private(set) var access = AppleReminders.Access.unknown
     @Published private(set) var lists: [ReminderList] = []
     @Published private(set) var isHappy = false
+    /// When the calendar says the person is busy. Never saved.
+    @Published private(set) var busy: [DateInterval] = []
+    @Published private(set) var calendars: [CalendarInfo] = []
+    @Published private(set) var calendarAccess = BusyCalendar.Access.unknown
+    @Published private(set) var noticeAccess = NoticeCenter.Access.unknown
+    @Published private(set) var overload: Overload?
     @Published var isQuick = false
     @Published var sheet: Sheet?
     @Published var toast: Toast?
@@ -49,8 +61,14 @@ final class KitchenModel: ObservableObject {
         let canEdit: Bool
     }
 
+    /// Notification buttons can wake the app without a screen, so they share this one.
+    static let shared = KitchenModel()
+
     let store: KitchenStore
     private let reminders = AppleReminders()
+    private let calendar = BusyCalendar()
+    private let notices = NoticeCenter()
+    private var scheduling: Task<Void, Never>?
     private var undo: (before: Kitchen, remote: (@MainActor () throws -> Void)?)?
     private var syncCount = 0
 
@@ -65,6 +83,7 @@ final class KitchenModel: ObservableObject {
         do {
             if let saved = try store.load() { kitchen = saved }
             loadProblem = nil
+            replan()
         } catch {
             loadProblem = error.localizedDescription
         }
@@ -76,7 +95,104 @@ final class KitchenModel: ObservableObject {
         guard loadProblem == nil else { return }
         var next = kitchen
         next.rollOver(now: now)
+        if !next.isOff(at: now) { next.offUntil = nil }
         commit(next)
+        replan()
+    }
+
+    // MARK: Day planning
+
+    var outlook: DayOutlook { kitchen.outlook(now: now, busy: busy) }
+    var freeToday: Int { kitchen.freeMinutes(on: Day(now), now: now, busy: busy) }
+
+    /// Checks what fits and brings the notifications up to date, once things settle.
+    private func replan() {
+        overload = kitchen.isOff(at: now) ? nil : kitchen.overload(now: now, busy: busy)
+        scheduling?.cancel()
+        scheduling = Task {
+            try? await Task.sleep(for: .seconds(0.5))
+            if !Task.isCancelled { await updateNotices() }
+        }
+    }
+
+    private func updateNotices() async {
+        guard loadProblem == nil else { return }
+        await notices.schedule(kitchen.notices(now: .now, busy: busy, expires: InstallInfo.expirationDate))
+    }
+
+    func refreshAccess() async {
+        refreshCalendar()
+        await notices.updateAccess()
+        noticeAccess = notices.access
+        replan()
+    }
+
+    private func refreshCalendar() {
+        calendars = calendar.calendars()
+        calendarAccess = calendar.access
+        busy = calendar.busy(now: .now, without: kitchen.plan.calendarsOff)
+    }
+
+    func calendarChanged() {
+        refreshCalendar()
+        replan()
+    }
+
+    func connectCalendar() async {
+        do { try await calendar.connect() } catch { problem = error.localizedDescription }
+        calendarChanged()
+    }
+
+    func connectNotices() async {
+        do { try await notices.connect() } catch { problem = error.localizedDescription }
+        await refreshAccess()
+    }
+
+    func plan<Value>(_ path: WritableKeyPath<Plan, Value>) -> Binding<Value> {
+        Binding(get: { self.kitchen.plan[keyPath: path] }, set: { value in self.changePlan { $0[keyPath: path] = value } })
+    }
+
+    func changePlan(_ body: (inout Plan) -> Void) {
+        change { body(&$0.plan) }
+        refreshCalendar()
+        replan()
+    }
+
+    /// The task a break this long would squeeze out, if there is one.
+    func squeezed(by date: Date) -> SoupTask? {
+        var resting = kitchen
+        resting.offUntil = date
+        guard let after = resting.overload(now: now, busy: busy) else { return nil }
+        if let before = kitchen.overload(now: now, busy: busy), after.over <= before.over { return nil }
+        return after.task
+    }
+
+    func takeOff(until date: Date) {
+        change(Toast(text: "Time off until you’re back \(Wording.back(date, now: .now)).", canUndo: true)) {
+            $0.takeOff(until: date, now: self.now)
+        }
+    }
+
+    func comeBack() { change { $0.offUntil = nil } }
+
+    /// A button on a notification, on the iPhone or the Watch.
+    func handle(_ action: NoticeCenter.Action, taskID: UUID) async {
+        tick()
+        await sync()
+        // It may have been finished or changed since the notification was made.
+        if let task = kitchen.task(taskID), !task.isLetGo {
+            switch action {
+            case .start: start(task)
+            case .skip: hide(task, .laterToday)
+            case .done: finish(task, offersFix: false)
+            case .stop: if kitchen.run?.taskID == taskID { stop() }
+            }
+        }
+        // iOS may pause the app right after this, so don't wait for things to settle.
+        scheduling?.cancel()
+        await notices.updateAccess()
+        await notices.showRunning(kitchen.task(kitchen.run?.taskID))
+        await updateNotices()
     }
 
     // MARK: Saving
@@ -87,7 +203,10 @@ final class KitchenModel: ObservableObject {
         guard next != kitchen else { return true }
         do {
             try store.save(next)
+            let wasRunning = kitchen.run?.taskID
             kitchen = next
+            if wasRunning != next.run?.taskID { Task { await notices.showRunning(next.task(next.run?.taskID)) } }
+            replan()
             WidgetCenter.shared.reloadAllTimelines()
             return true
         } catch {
@@ -222,11 +341,15 @@ final class KitchenModel: ObservableObject {
                 task.reminder = ReminderLink(id: id, listID: listID, listName: list.name)
             }) else { return false }
         }
+        let before = overload
         let saved = change(Toast(text: "Saved.")) {
             $0.add(task, now: self.now)
             $0.saveTo = listID
             // Saving to a list that was turned off would make the task vanish.
             if let listID, $0.use(ofList: listID) == .off { $0.listUses[listID] = .personal }
+        }
+        if saved, let overload, overload.over > (before?.over ?? 0) {
+            toast = Toast(text: "Saved, but that’s \(Wording.duration(overload.over)) more than you have time for.", overload: overload)
         }
         syncSoon()
         return saved
