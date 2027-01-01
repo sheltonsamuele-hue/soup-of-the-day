@@ -34,7 +34,7 @@ struct PotView: View {
                 Gradient(colors: [.enamel, Color(red: 0.84, green: 0.79, blue: 0.70)]),
                 startPoint: CGPoint(x: 15, y: 50), endPoint: CGPoint(x: 105, y: 50)
             ))
-            let ellipse = { (rect: CGRect, color: Color) in
+            func ellipse(_ rect: CGRect, _ color: Color) {
                 context.fill(Path(ellipseIn: rect), with: .color(color))
             }
             ellipse(CGRect(x: 13, y: 14, width: 94, height: 24), .iron)
