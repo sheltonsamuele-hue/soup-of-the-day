@@ -4,8 +4,10 @@ One task at a time, chosen for you, with a realistic view of what fits in your d
 
 ## Status
 
-1. **Install test**: built. Waiting to be tried on a real iPhone.
-2. **Core**: next, once the install test passes.
+1. **Install test**: passed on an iPhone XR (iOS 18.6.2) and an iPhone 12 mini (iOS 17.7).
+2. **Core**: built. One-task screen, ranking, timing, putting off, repeating tasks, Apple Reminders, recipe book, widget, backup.
+3. **Day planning**: next. Hours, calendar, block-outs, capacity, overload alerts, reminders, nudges, Time off, end-of-day review.
+4. **Polish**: fonts, all 11 styles, Lock Screen widget, widget and notification buttons, Siri and Action button, smart typing.
 
 ## Version 1
 
