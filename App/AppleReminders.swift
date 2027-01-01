@@ -195,10 +195,7 @@ final class AppleReminders: ObservableObject {
             throw Problem.missing
         }
         // Pick up changes made elsewhere since the list was loaded.
-        guard reminder.refresh() || reminder.hasChanges == false else {
-            await reload()
-            throw Problem.missing
-        }
+        _ = reminder.refresh()
         guard reminder.calendar.allowsContentModifications else { throw Problem.readOnly }
         return reminder
     }
