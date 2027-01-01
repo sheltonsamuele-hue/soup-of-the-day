@@ -11,12 +11,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check
+        shell: /bin/bash {0}
         run: |
-          sw_vers -productVersion
-          security help check-trust-update 2>&1 | head -12
+          csrutil status
           D=/private/var/protected/trustd/SupplementalsAssets
-          plutil -p $D/OTAPKIContext.plist || true
-          defaults read /Library/Preferences/com.apple.SoftwareUpdate 2>&1 | head -30
-          for a in "" "-s"; do echo "== user $a"; time (security check-trust-update $a 2>&1; echo "exit $?"); done
-          echo "== sudo"; sudo security check-trust-update -s 2>&1; echo "exit $?"
-          ls -laT $D; plutil -p $D/OTAPKIContext.plist || true
+          ls -lOd /private/var/protected/trustd $D
+          ls -la /System/Library/AssetsV2 | grep -i trust
+          ls -la /System/Library/Security/Certificates.bundle/Contents/Resources | grep -iE "CTLogs|AssetVersion"
+          defaults read /System/Library/Security/Certificates.bundle/Contents/Resources/AssetVersion
+          echo "== killall"; sudo killall trustd; echo "exit $?"; sleep 15
+          ls -la $D; plutil -p $D/OTAPKIContext.plist
+          echo "== reset"; sudo mv $D /private/var/tmp/soup-trust-backup; echo "mv $?"; sudo killall trustd; sleep 20
+          ls -la $D; plutil -p $D/OTAPKIContext.plist
+          /bin/bash check.sh
+          echo "== log"; log show --last 3m --style compact --predicate 'process == "trustd" AND category == "OTATrust"' | cut -c1-230 | tail -25
