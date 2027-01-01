@@ -55,7 +55,8 @@ struct TaskForm: View {
                     dateButton("Tomorrow", 1)
                     dateButton("In a week", 7)
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 if task.due != nil {
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                         .onChange(of: date) { _, new in if task.due != nil { task.due = Day(new) } }

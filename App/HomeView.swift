@@ -121,7 +121,8 @@ struct HomeView: View {
                 .buttonStyle(PlainButton(isOn: model.isQuick))
                 .accessibilityAddTraits(model.isQuick ? .isSelected : [])
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
     }
 
     @ViewBuilder

@@ -23,7 +23,7 @@ struct PlainButton: ButtonStyle {
             .font(.subheadline.weight(.medium))
             .foregroundStyle(Color.iron)
             .multilineTextAlignment(.center)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 5)
             .padding(.vertical, 6)
             .frame(maxWidth: .infinity, minHeight: 46)
             .background(isOn ? Color.paleSage : .clear, in: RoundedRectangle(cornerRadius: 8))

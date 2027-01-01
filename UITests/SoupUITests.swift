@@ -136,7 +136,7 @@ final class SoupUITests: XCTestCase {
         title.tap()
         title.typeText(" edited")
         tap("Save")
-        let edited = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS 'edited'", "Finish " + name)).firstMatch
+        let edited = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Finish' AND label CONTAINS 'edited' AND label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(edited.waitForExistence(timeout: 15), app.debugDescription)
         shot("reminders")
 

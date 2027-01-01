@@ -33,7 +33,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild -version
-          UDID=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | test("^iPhone 1[67]$"))] | sort_by(.name) | last.udid')
+          # The smallest phone this has to fit.
+          UDID=$(xcrun simctl create "Soup test" "iPhone 12 mini")
           xcodebuild test \
             -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
             -destination "id=$UDID" \
@@ -62,7 +63,7 @@ jobs:
           jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/shots/manifest.json |
           while IFS=$'\t' read -r file name; do
             case "$file" in *.png) ;; *) continue ;; esac
-            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "build/shots/$file" --out small.jpg >/dev/null
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "build/shots/$file" --out small.jpg >/dev/null </dev/null
             echo "SHOT ${name%%_*} $(base64 -i small.jpg | tr -d '\n')"
           done
 
