@@ -6,21 +6,17 @@ permissions:
   contents: read
 jobs:
   check:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15-intel]
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15-intel
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - name: Probe with Apple's networking
+      - name: Compare checks
         run: |
-          sw_vers; date -u
-          echo "HEADER $(curl -sI https://github.com | tr -d '\r' | sed -n 's/^[Dd]ate: //p')"
-          { sed -n '/^reachable() {/,/^JS$/p' install.sh; echo '}'; } > probe.sh; . ./probe.sh
-          for s in https://mac-ani.jkcoxson.com https://new.ani.sidestore.io https://anisette.lillq.me https://expired.badssl.com; do
-            if reachable $s; then echo "RESULT pass $s"; else echo "RESULT fail $s"; fi
-          done
-      - name: Run the installer up to the sign-in question
-        run: /bin/bash install.sh </dev/null 2>&1 | tr '\r' '\n' | grep -v '#' || true
+          sw_vers
+          U="https://mac-ani.jkcoxson.com/v3/client_info https://new.ani.sidestore.io/v3/client_info https://anisette.lillq.me/v3/client_info https://api.github.com/zen https://expired.badssl.com/"
+          for u in $U; do curl -sS -m 15 -o /dev/null -w "CURL $u %{http_code}\n" $u 2>&1 || true; done
+          osascript -l JavaScript probe.js $U 2>&1 || true
+          { sed -n '/^reachable() {/,/^JS$/p' install.sh; echo '}'; } | sed -e 's/ 2>\/dev\/null//' -e 's/ | grep -q client_info//' > raw.sh; . ./raw.sh
+          reachable https://mac-ani.jkcoxson.com 2>&1 | sed 's/^/RAW /' || true
+          swiftc probe.swift -o probe 2>&1 | grep error || true
+          ./probe $U
