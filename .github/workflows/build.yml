@@ -33,7 +33,10 @@ jobs:
             -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
             -destination "id=$UDID" \
             -derivedDataPath build/test -resultBundlePath build/test.xcresult \
-            | tee build-test.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed" || { tail -60 build-test.log; exit 1; }
+            | tee build-test.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed" || {
+              grep -q "Test Case" build-test.log && sed -n "/Test Case '-\[SoupUITests.*started/,\$p" build-test.log | head -700 || tail -60 build-test.log
+              exit 1
+            }
           xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
           mkdir -p dist
           shot() { jq -r --arg n "$1" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName' build/shots/manifest.json; }
