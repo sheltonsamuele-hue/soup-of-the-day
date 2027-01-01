@@ -36,6 +36,34 @@ echo "Downloading the latest Soup of the Day..."
 curl -fL --progress-bar -o "$WORK/SoupOfTheDay.ipa" \
   "https://github.com/$REPO/releases/latest/download/SoupOfTheDay.ipa"
 
+# xtool needs a public helper server to talk to Apple. Your password isn't sent to it.
+# These are from SideStore's official list. Use the first one this Mac can reach securely.
+# osascript checks with the same macOS security rules xtool uses, unlike curl.
+reachable() {
+  osascript -l JavaScript - "$1/v3/client_info" 2>/dev/null <<'JS' | grep -q client_info
+ObjC.import("Foundation");
+function run(argv) {
+  const data = $.NSData.dataWithContentsOfURL($.NSURL.URLWithString(argv[0]));
+  return data.isNil() ? "" : ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, 4));
+}
+JS
+}
+if [ -z "${XTL_OMNISETTE_URL:-}" ]; then
+  echo "Finding a sign-in helper server..."
+  for SERVER in https://mac-ani.jkcoxson.com https://new.ani.sidestore.io https://ani.sidestore.io https://ani.sidestore.app; do
+    if reachable "$SERVER"; then
+      export XTL_OMNISETTE_URL="$SERVER"
+      break
+    fi
+  done
+  if [ -z "${XTL_OMNISETTE_URL:-}" ]; then
+    echo "This Mac's clock: $(date -u '+%a, %d %b %Y %H:%M:%S') GMT"
+    echo "The actual time:  $(curl -sI https://github.com | tr -d '\r' | sed -n 's/^[Dd]ate: //p')"
+    fail "No helper server could be reached securely. If those times differ, fix the clock in System Settings > General > Date & Time. Otherwise, try again later."
+  fi
+  echo "Using $XTL_OMNISETTE_URL"
+fi
+
 STATUS="$("$XTOOL" auth status)"
 if [ "${1:-}" = "--login" ] || ! grep -q "^Logged in" <<<"$STATUS"; then
   echo "Sign in with the Apple ID you want to use for installing."
