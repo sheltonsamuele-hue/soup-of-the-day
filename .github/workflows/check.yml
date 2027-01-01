@@ -1,0 +1,26 @@
+name: Installer check
+on:
+  push:
+    branches: [claude/runner-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe with Apple's networking
+        run: |
+          sw_vers; date -u
+          echo "HEADER $(curl -sI https://github.com | tr -d '\r' | sed -n 's/^[Dd]ate: //p')"
+          sed -n '/^reachable() {/,/^}/p' install.sh > probe.sh; . ./probe.sh
+          for s in https://mac-ani.jkcoxson.com https://new.ani.sidestore.io https://anisette.lillq.me https://expired.badssl.com; do
+            if reachable $s; then echo "RESULT pass $s"; else echo "RESULT fail $s"; fi
+          done
+      - name: Run the installer up to the sign-in question
+        run: /bin/bash install.sh </dev/null 2>&1 | tr '\r' '\n' | grep -v '#' || true
