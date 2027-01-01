@@ -43,7 +43,14 @@ final class SoupUITests: XCTestCase {
             connect.tap()
             let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 15))
-            alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch.tap()
+            let allow = alert.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Allow'")).firstMatch
+            // The system ignores taps while the alert is still appearing.
+            for _ in 0..<5 where alert.exists {
+                sleep(2)
+                if allow.exists { allow.tap() }
+                _ = alert.waitForNonExistence(timeout: 5)
+            }
+            XCTAssertFalse(alert.exists, alert.debugDescription)
         }
 
         let name = "Soup \(Int(Date().timeIntervalSince1970))"

@@ -138,8 +138,13 @@ final class AppleReminders: ObservableObject {
     }
 
     func connect() async throws {
-        _ = try await store.requestFullAccessToReminders()
-        updateAccess()
+        if try await store.requestFullAccessToReminders() {
+            // The store was opened without access, so it has to start fresh.
+            store.reset()
+            access = .granted
+        } else {
+            access = .denied
+        }
         await reload()
     }
 
@@ -214,7 +219,8 @@ final class AppleReminders: ObservableObject {
     private func updateAccess() {
         switch EKEventStore.authorizationStatus(for: .reminder) {
         case .fullAccess: access = .granted
-        case .notDetermined: access = .unknown
+        // The system can lag just after the person taps Allow.
+        case .notDetermined: if access != .granted { access = .unknown }
         default: access = .denied
         }
     }
