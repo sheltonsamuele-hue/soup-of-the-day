@@ -34,7 +34,12 @@ final class SoupUITests: XCTestCase {
         open.tap()
 
         let connect = app.buttons["Connect Reminders"]
-        if connect.waitForExistence(timeout: 5) {
+        let field = app.textFields["newReminder"]
+        let ready = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in connect.exists || field.exists }, object: nil
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed)
+        if connect.exists {
             connect.tap()
             let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 15))
@@ -42,8 +47,7 @@ final class SoupUITests: XCTestCase {
         }
 
         let name = "Soup \(Int(Date().timeIntervalSince1970))"
-        let field = app.textFields["newReminder"]
-        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        XCTAssertTrue(field.waitForExistence(timeout: 30), app.debugDescription)
         field.tap()
         field.typeText(name + "\n")
         let complete = app.buttons["Complete \(name)"]

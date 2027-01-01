@@ -40,6 +40,18 @@ jobs:
           cp "build/shots/$(shot install-test)" dist/screenshot.png
           cp "build/shots/$(shot reminders)" dist/reminders.png
 
+      - name: Collect evidence
+        if: failure()
+        run: |
+          mkdir -p evidence
+          cp build-test.log evidence/ || true
+          xcrun xcresulttool export attachments --path build/test.xcresult --output-path evidence/shots || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: evidence
+          path: evidence
+
       - name: Build for iPhone
         run: |
           set -o pipefail
