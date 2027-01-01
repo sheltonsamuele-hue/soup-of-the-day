@@ -98,17 +98,21 @@ jobs:
   xcode-16:
     needs: build
     runs-on: macos-15-intel
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: SoupOfTheDay
           path: dist
+      # The icon needs the iOS platform that matches this Xcode.
+      - name: Choose Xcode 16.2 and install iOS
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.2.app
+          xcodebuild -version
+          df -h / | tail -1
+          xcodebuild -downloadPlatform iOS | tail -1
       - name: Build the packaged project
         run: |
-          ls -d /Applications/Xcode*.app
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | head -1)"
-          xcodebuild -version
           unzip -q dist/SoupOfTheDay-Xcode.zip && cd SoupOfTheDay
           set -o pipefail
           xcodebuild build -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
