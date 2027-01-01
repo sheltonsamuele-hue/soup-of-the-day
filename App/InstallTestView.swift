@@ -9,6 +9,7 @@ struct InstallTestView: View {
     @State private var saveError: String?
     @State private var reminderStatus = "Arrives 10 seconds after you tap."
     @State private var calendarStatus = "Counts today’s events. Nothing leaves your phone."
+    @State private var showsReminders = false
     @FocusState private var isTyping: Bool
 
     private let store = TaskStore.current()
@@ -19,12 +20,16 @@ struct InstallTestView: View {
             VStack(alignment: .leading, spacing: 20) {
                 header
                 taskSection
-                section("Reminder", detail: reminderStatus) {
-                    Button("Send a test reminder") { Task { await sendReminder() } }
+                section("Notification", detail: reminderStatus) {
+                    Button("Send a test notification") { Task { await sendReminder() } }
                         .buttonStyle(SoupButton())
                 }
                 section("Calendar", detail: calendarStatus) {
                     Button("Check my calendar") { Task { await checkCalendar() } }
+                        .buttonStyle(SoupButton())
+                }
+                section("Apple Reminders", detail: "Uses your real reminders. Edits here change them everywhere.") {
+                    Button("Open my reminders") { showsReminders = true }
                         .buttonStyle(SoupButton())
                 }
             }
@@ -34,6 +39,7 @@ struct InstallTestView: View {
         .background(Color.linen)
         .foregroundStyle(Color.iron)
         .onAppear(perform: load)
+        .sheet(isPresented: $showsReminders) { RemindersView() }
     }
 
     private var header: some View {
@@ -141,7 +147,7 @@ struct InstallTestView: View {
             }
             let content = UNMutableNotificationContent()
             content.title = "Soup’s on"
-            content.body = "Reminders work on this iPhone."
+            content.body = "Notifications work on this iPhone."
             content.sound = .default
             try await center.add(UNNotificationRequest(
                 identifier: "test",

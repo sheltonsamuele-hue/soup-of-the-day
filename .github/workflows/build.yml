@@ -36,7 +36,9 @@ jobs:
             | tee build-test.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed" || { tail -60 build-test.log; exit 1; }
           xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
           mkdir -p dist
-          cp "$(find build/shots -name '*.png' | head -1)" dist/screenshot.png
+          shot() { jq -r --arg n "$1" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName' build/shots/manifest.json; }
+          cp "build/shots/$(shot install-test)" dist/screenshot.png
+          cp "build/shots/$(shot reminders)" dist/reminders.png
 
       - name: Build for iPhone
         run: |
@@ -84,6 +86,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${{ github.run_number }}" \
-            dist/SoupOfTheDay.ipa dist/screenshot.png \
+            dist/SoupOfTheDay.ipa dist/screenshot.png dist/reminders.png \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest \
             --title "Build ${{ github.run_number }}" --notes "Built from ${{ github.sha }}."

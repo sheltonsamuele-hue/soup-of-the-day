@@ -1,3 +1,4 @@
+import EventKit
 import XCTest
 @testable import SoupOfTheDay
 
@@ -26,6 +27,59 @@ final class SoupTests: XCTestCase {
         let task = SavedTask(title: "Chop carrots", savedAt: Date(timeIntervalSince1970: 1_800_000_000))
         try TaskStore(directory: directory, isShared: false).save(task)
         XCTAssertEqual(try TaskStore(directory: directory, isShared: false).load(), task)
+    }
+
+    func testPriorityMapsBothWays() {
+        XCTAssertEqual([0, 1, 4, 5, 6, 9].map { Importance(priority: $0) }, [.none, .high, .high, .medium, .low, .low])
+        for importance in Importance.allCases {
+            XCTAssertEqual(Importance(priority: importance.rawValue), importance)
+        }
+    }
+
+    func testEditChangesOnlyWhatWasTouched() {
+        let reminder = makeReminder(hour: 9)
+        TaskEdit(title: "New title").apply(to: reminder)
+        XCTAssertEqual(reminder.title, "New title")
+        XCTAssertEqual(reminder.priority, 3)
+        XCTAssertEqual(reminder.notes, "Keep me")
+        XCTAssertEqual(reminder.dueDateComponents?.hour, 9)
+        XCTAssertEqual(reminder.alarms?.count, 1)
+    }
+
+    func testMovingTheDueDateMovesItsAlert() throws {
+        let reminder = makeReminder(hour: 9)
+        let old = try XCTUnwrap(reminder.dueDateComponents.flatMap(DueDate.date(from:)))
+        let new = old.addingTimeInterval(26 * 3600)
+        TaskEdit(due: .set(new, hasTime: true)).apply(to: reminder)
+        XCTAssertEqual(reminder.dueDateComponents.flatMap(DueDate.date(from:)), new)
+        XCTAssertEqual(reminder.alarms?.compactMap(\.absoluteDate), [new])
+    }
+
+    func testAllDayDueDateStaysAllDay() {
+        let reminder = makeReminder(hour: nil)
+        TaskEdit(due: .set(Date(timeIntervalSince1970: 1_800_000_000), hasTime: false)).apply(to: reminder)
+        XCTAssertNotNil(reminder.dueDateComponents?.day)
+        XCTAssertNil(reminder.dueDateComponents?.hour)
+    }
+
+    func testClearingTheDueDateClearsItsAlert() {
+        let reminder = makeReminder(hour: 9)
+        TaskEdit(due: .clear).apply(to: reminder)
+        XCTAssertNil(reminder.dueDateComponents)
+        XCTAssertTrue(reminder.alarms?.isEmpty ?? true)
+    }
+
+    private func makeReminder(hour: Int?) -> EKReminder {
+        let reminder = EKReminder(eventStore: EKEventStore())
+        reminder.title = "Old title"
+        reminder.notes = "Keep me"
+        reminder.priority = 3
+        let components = DateComponents(
+            calendar: Calendar(identifier: .gregorian), year: 2027, month: 3, day: 10, hour: hour, minute: hour.map { _ in 0 }
+        )
+        reminder.dueDateComponents = components
+        if hour != nil, let date = DueDate.date(from: components) { reminder.addAlarm(EKAlarm(absoluteDate: date)) }
+        return reminder
     }
 
     func testReadsRenewalDateFromProfile() throws {

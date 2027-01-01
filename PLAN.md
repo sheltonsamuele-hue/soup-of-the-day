@@ -23,6 +23,10 @@ One task at a time, chosen for you, with a realistic view of what fits in your d
 - Quick add with Siri and the Action button.
 - Smart typing: "Call Mom Friday 10 min".
 - End-of-day review.
+- Apple Reminders, both ways. Choose which lists to use. Their tasks join the ranking, and adding, editing or finishing one here changes it in Reminders.
+  - Title, due date, priority and done are shared. Time estimates, skips and soup stay in this app.
+  - Edits change only the fields that were touched. Nothing is deleted from Reminders without asking.
+  - Apple does not let other apps read subtasks, tags or flags.
 - Repeating tasks, full task list, recipe book, backup and restore.
 - Style choice, 11 in all: Soup of the Day, Plain, Trail map, Night sky, Bold shapes, Greenhouse, Bookshelf, Coral reef, Record player, Handheld, Blueprint. Soup and Plain are built first. `design/` holds a working web version of all of them.
 

@@ -2,8 +2,8 @@
 
 A to-do app for iPhone that shows one task at a time. Finished tasks go into the pot.
 
-This is the **install test**: a small app that checks whether a widget, reminders,
-calendar access and saved data all work on a free Apple ID.
+This is the **install test**: a small app that checks whether a widget, notifications,
+Apple Reminders, calendar access and saved data all work on a free Apple ID.
 
 ## Install or renew
 

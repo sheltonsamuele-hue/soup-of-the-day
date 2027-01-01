@@ -34,6 +34,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSRemindersFullAccessUsageDescription: See, add, edit and check off your reminders in Soup of the Day. They stay on this iPhone and in your own Reminders account.
         NSCalendarsFullAccessUsageDescription: Your busy times help estimate how much fits in your day. They stay on this iPhone.
   SoupWidget:
     type: app-extension
