@@ -11,7 +11,7 @@ You need a Mac with macOS 14 or later, an iPhone with iOS 17 or later, and a cab
 In Terminal on the Mac:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/sheltonsamuele-hue/soup-of-the-day/main/install.sh)"
+curl -fsSLo soup.sh https://raw.githubusercontent.com/sheltonsamuele-hue/soup-of-the-day/main/install.sh && bash soup.sh
 ```
 
 Free installs stop opening after 7 days. Run the same command to renew.
