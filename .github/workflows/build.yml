@@ -33,6 +33,7 @@ jobs:
             -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
             -destination "id=$UDID" \
             -derivedDataPath build/test -resultBundlePath build/test.xcresult \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
             | tee build-test.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed" || {
               grep -q "Test Case" build-test.log && sed -n "/Test Case '-\[SoupUITests.*started/,\$p" build-test.log | head -700 || tail -60 build-test.log
               exit 1
@@ -76,18 +77,48 @@ jobs:
           codesign -f -s - --entitlements Widget/Widget.entitlements "$APP/PlugIns/SoupWidget.appex"
           codesign -f -s - --entitlements App/App.entitlements "$APP"
           for part in "$APP" "$APP/PlugIns/SoupWidget.appex"; do
-            codesign -d --entitlements - --xml "$part" 2>/dev/null | grep -q "group.com.soupoftheday.app"
+            codesign -d --entitlements - --xml "$part" 2>/dev/null | grep -q "group.com.soupoftheday.k7m4q2"
           done
           (cd dist && zip -qry SoupOfTheDay.ipa Payload && rm -rf Payload)
+
+      - name: Package the project for Xcode
+        run: |
+          mkdir -p build/source/SoupOfTheDay
+          sed -i '' "s/CURRENT_PROJECT_VERSION = 1;/CURRENT_PROJECT_VERSION = ${{ github.run_number }};/" SoupOfTheDay.xcodeproj/project.pbxproj
+          cp -R App Shared Widget Tests UITests SoupOfTheDay.xcodeproj build/source/SoupOfTheDay/
+          rm -rf build/source/SoupOfTheDay/SoupOfTheDay.xcodeproj/xcuserdata
+          (cd build/source && zip -qry ../../dist/SoupOfTheDay-Xcode.zip SoupOfTheDay)
 
       - uses: actions/upload-artifact@v4
         with:
           name: SoupOfTheDay
           path: dist
 
+  # Xcode 16.2 is the newest version that runs on macOS Sonoma.
+  xcode-16:
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: SoupOfTheDay
+          path: dist
+      - name: Build the packaged project
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | head -1)"
+          xcodebuild -version
+          unzip -q dist/SoupOfTheDay-Xcode.zip && cd SoupOfTheDay
+          set -o pipefail
+          xcodebuild build -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
+            -configuration Release -destination "generic/platform=iOS" \
+            -derivedDataPath ../build CODE_SIGNING_ALLOWED=NO \
+            | tee ../log | grep -E "error:|BUILD" || { tail -60 ../log; exit 1; }
+
   release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    needs: [build, xcode-16]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -101,6 +132,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "build-${{ github.run_number }}" \
-            dist/SoupOfTheDay.ipa dist/screenshot.png dist/reminders.png \
+            dist/SoupOfTheDay.ipa dist/SoupOfTheDay-Xcode.zip dist/screenshot.png dist/reminders.png \
             --repo "${{ github.repository }}" --target "${{ github.sha }}" --latest \
             --title "Build ${{ github.run_number }}" --notes "Built from ${{ github.sha }}."

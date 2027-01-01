@@ -7,15 +7,22 @@ Apple Reminders, calendar access and saved data all work on a free Apple ID.
 
 ## Install or renew
 
-You need a Mac with macOS 14 or later, an iPhone with iOS 17 or later, and a cable.
+You need a Mac with macOS 14.5 or later, [Xcode](https://developer.apple.com/download/all/)
+(16.2 is the newest for macOS 14), an iPhone with iOS 17 or later, and a cable.
 In Terminal on the Mac:
 
 ```bash
-curl -fsSLo soup.sh https://raw.githubusercontent.com/sheltonsamuele-hue/soup-of-the-day/main/install.sh && bash soup.sh
+curl -fLo xcode.sh https://raw.githubusercontent.com/sheltonsamuele-hue/soup-of-the-day/main/xcode.sh && bash xcode.sh
 ```
 
-Free installs stop opening after 7 days. Run the same command to renew.
-It uses [xtool](https://github.com/xtool-org/xtool) to sign the app with your Apple ID.
+In Xcode, the first time only: add your Apple ID in Settings > Accounts, then choose your
+team under Signing & Capabilities for both SoupOfTheDay and SoupWidget.
+Choose your iPhone at the top and press Run.
+
+Free installs stop opening after 7 days. Press Run again to renew.
+
+`install.sh` installs with [xtool](https://github.com/xtool-org/xtool) instead. Apple has been
+[refusing its sign-ins](https://github.com/xtool-org/xtool/issues/582) since January 1, 2027.
 
 On the iPhone, the first time only:
 

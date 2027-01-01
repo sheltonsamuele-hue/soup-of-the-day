@@ -6,7 +6,7 @@ import Foundation
 /// `XTL-TEAMID.com.example`, and the app group is renamed the same way.
 enum AppGroup {
     static func identifier(forBundleID bundleID: String) -> String {
-        let base = "com.soupoftheday.app"
+        let base = "com.soupoftheday.k7m4q2"
         guard let prefix = bundleID.split(separator: ".").first, prefix.hasPrefix("XTL-") else {
             return "group.\(base)"
         }

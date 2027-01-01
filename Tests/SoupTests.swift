@@ -4,14 +4,14 @@ import XCTest
 
 final class SoupTests: XCTestCase {
     func testGroupNameFollowsXtoolRenaming() {
-        XCTAssertEqual(AppGroup.identifier(forBundleID: "com.soupoftheday.app"), "group.com.soupoftheday.app")
+        XCTAssertEqual(AppGroup.identifier(forBundleID: "com.soupoftheday.k7m4q2"), "group.com.soupoftheday.k7m4q2")
         XCTAssertEqual(
-            AppGroup.identifier(forBundleID: "XTL-AB12CD34EF.com.soupoftheday.app"),
-            "group.XTL-AB12CD34EF.com.soupoftheday.app"
+            AppGroup.identifier(forBundleID: "XTL-AB12CD34EF.com.soupoftheday.k7m4q2"),
+            "group.XTL-AB12CD34EF.com.soupoftheday.k7m4q2"
         )
         XCTAssertEqual(
-            AppGroup.identifier(forBundleID: "XTL-AB12CD34EF.com.soupoftheday.app.widget"),
-            "group.XTL-AB12CD34EF.com.soupoftheday.app"
+            AppGroup.identifier(forBundleID: "XTL-AB12CD34EF.com.soupoftheday.k7m4q2.widget"),
+            "group.XTL-AB12CD34EF.com.soupoftheday.k7m4q2"
         )
     }
 
