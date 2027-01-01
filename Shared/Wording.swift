@@ -40,6 +40,14 @@ enum Wording {
         return "\(first). \(second)."
     }
 
+    static func overload(_ overload: Overload, now: Date) -> String {
+        var marker = overload.task
+        marker.due = overload.due
+        marker.dueMinute = nil
+        let due = (due(marker, now: now) ?? "Due today").replacingOccurrences(of: "Was due", with: "due").startingLowercase
+        return "\(overload.kind.name) tasks \(due) are \(duration(overload.over)) over your free time. Want to ask for help?"
+    }
+
     static func back(_ date: Date, now: Date) -> String {
         let days = Day(date).days(after: Day(now))
         if days == 0 { return "at \(date.formatted(date: .omitted, time: .shortened))" }
@@ -47,4 +55,8 @@ enum Wording {
         if days < 7 { return "on \(date.formatted(.dateTime.weekday(.wide)))" }
         return "on \(date.formatted(.dateTime.month(.abbreviated).day()))"
     }
+}
+
+private extension String {
+    var startingLowercase: String { prefix(1).lowercased() + dropFirst() }
 }

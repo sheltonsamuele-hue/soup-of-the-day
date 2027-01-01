@@ -35,6 +35,9 @@ struct Kitchen: Codable, Equatable {
     var listUses: [String: ListUse] = [:]
     /// The Reminders list new tasks go to. Nil keeps them in this app.
     var saveTo: String?
+    var plan = Plan()
+    /// Set during time off. Nothing nudges until then.
+    var offUntil: Date?
 
     init(now: Date = .now) { pot = Soup(day: Day(now)) }
 
@@ -51,6 +54,8 @@ struct Kitchen: Codable, Equatable {
         pinned = try c.decodeIfPresent(UUID.self, forKey: .pinned)
         listUses = try c.decodeIfPresent([String: ListUse].self, forKey: .listUses) ?? [:]
         saveTo = try c.decodeIfPresent(String.self, forKey: .saveTo)
+        plan = try c.decodeIfPresent(Plan.self, forKey: .plan) ?? Plan()
+        offUntil = try c.decodeIfPresent(Date.self, forKey: .offUntil)
     }
 
     func task(_ id: UUID?) -> SoupTask? { tasks.first { $0.id == id } }
@@ -138,6 +143,11 @@ struct Kitchen: Codable, Equatable {
     mutating func rollOver(now: Date) {
         guard pot.day != Day(now) else { return }
         serve(now: now)
+    }
+
+    mutating func takeOff(until date: Date, now: Date) {
+        stop(now: now)
+        offUntil = date
     }
 
     mutating func serve(now: Date) {
