@@ -12,4 +12,11 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check
         run: |
-          /bin/bash check.sh; echo =====; /bin/bash check.sh expired.badssl.com; ls -laT /private/var/protected/trustd/SupplementalsAssets
+          sw_vers -productVersion
+          security help check-trust-update 2>&1 | head -12
+          D=/private/var/protected/trustd/SupplementalsAssets
+          plutil -p $D/OTAPKIContext.plist || true
+          defaults read /Library/Preferences/com.apple.SoftwareUpdate 2>&1 | head -30
+          for a in "" "-s"; do echo "== user $a"; time (security check-trust-update $a 2>&1; echo "exit $?"); done
+          echo "== sudo"; sudo security check-trust-update -s 2>&1; echo "exit $?"
+          ls -laT $D; plutil -p $D/OTAPKIContext.plist || true
