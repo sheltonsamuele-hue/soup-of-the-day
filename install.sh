@@ -43,16 +43,14 @@ reachable() {
   osascript -l JavaScript - "$1/v3/client_info" 2>/dev/null <<'JS' | grep -q client_info
 ObjC.import("Foundation");
 function run(argv) {
-  const url = $.NSURL.URLWithString(argv[0]);
-  const request = $.NSURLRequest.requestWithURLCachePolicyTimeoutInterval(url, 1, 15);
-  const data = $.NSURLConnection.sendSynchronousRequestReturningResponseError(request, null, null);
-  return ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, 4)) || "";
+  const data = $.NSData.dataWithContentsOfURL($.NSURL.URLWithString(argv[0]));
+  return data.isNil() ? "" : ObjC.unwrap($.NSString.alloc.initWithDataEncoding(data, 4));
 }
 JS
 }
 if [ -z "${XTL_OMNISETTE_URL:-}" ]; then
   echo "Finding a sign-in helper server..."
-  for SERVER in https://mac-ani.jkcoxson.com https://new.ani.sidestore.io https://anisette.lillq.me; do
+  for SERVER in https://mac-ani.jkcoxson.com https://new.ani.sidestore.io; do
     if reachable "$SERVER"; then
       export XTL_OMNISETTE_URL="$SERVER"
       break
