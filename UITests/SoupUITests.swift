@@ -49,14 +49,14 @@ final class SoupUITests: XCTestCase {
         tap("Done, into the pot")
         XCTAssertTrue(app.staticTexts["1 done"].waitForExistence(timeout: 10))
         shot("done")
+        // Undo picks up where it was, still cooking.
         tap("Undo")
         expectCurrent("Call the dentist")
-        tap("Start")
         tap("Done, into the pot")
         XCTAssertTrue(app.staticTexts["1 done"].waitForExistence(timeout: 10))
 
         addTask("Water the plants")
-        app.buttons["Today"].tap()
+        tap("Today")
         tap("Save")
         addTask("Plan the garden")
         tap("Save")
@@ -118,7 +118,7 @@ final class SoupUITests: XCTestCase {
         let name = "Soup \(Int(Date().timeIntervalSince1970))"
         addTask(name)
         // Due today, so it outranks the simulator's own reminders.
-        app.buttons["Today"].tap()
+        tap("Today")
         app.swipeUp()
         let saveTo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save to'")).firstMatch
         XCTAssertTrue(saveTo.waitForExistence(timeout: 10), app.debugDescription)

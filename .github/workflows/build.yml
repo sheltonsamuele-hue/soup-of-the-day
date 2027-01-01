@@ -54,6 +54,18 @@ jobs:
           name: screenshots
           path: build/shots
 
+      # Small copies, so the screens can be checked from the log of a test build.
+      - name: Print the screens
+        if: github.event_name == 'workflow_dispatch' && !cancelled()
+        run: |
+          [ -d build/shots ] || xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' build/shots/manifest.json |
+          while IFS=$'\t' read -r file name; do
+            case "$file" in *.png) ;; *) continue ;; esac
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "build/shots/$file" --out small.jpg >/dev/null
+            echo "SHOT ${name%%_*} $(base64 -i small.jpg | tr -d '\n')"
+          done
+
       - name: Collect evidence
         if: failure()
         run: |

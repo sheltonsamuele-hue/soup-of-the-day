@@ -23,10 +23,6 @@ struct TaskForm: View {
     private var isReminder: Bool { original?.reminder != nil || (original == nil && listID != nil) }
     private var guesses: [Int] { Array(Set([5, 15, 30, 60, 120, 240] + [task.guess].compactMap { $0 })).sorted() }
 
-    private var hasDue: Binding<Bool> {
-        Binding(get: { task.due != nil }, set: { task.due = $0 ? Day(date) : nil; if !$0 { task.dueMinute = nil } })
-    }
-
     var body: some View {
         if original == nil {
             SheetPage(title: "Add a task") { form }
@@ -51,15 +47,16 @@ struct TaskForm: View {
                         isTyping = false
                     }
             }
-            Section {
-                // A repeating reminder needs a date to repeat from.
-                Toggle("Due date", isOn: hasDue).disabled(original?.reminder?.repeats == true)
+            Section("Due") {
+                HStack(spacing: 6) {
+                    // A repeating reminder needs a date to repeat from.
+                    if original?.reminder?.repeats != true { dateButton("No date", nil) }
+                    dateButton("Today", 0)
+                    dateButton("Tomorrow", 1)
+                    dateButton("In a week", 7)
+                }
+                .fixedSize(horizontal: false, vertical: true)
                 if task.due != nil {
-                    HStack(spacing: 8) {
-                        quickDate("Today", 0)
-                        quickDate("Tomorrow", 1)
-                        quickDate("In a week", 7)
-                    }
                     DatePicker("Date", selection: $date, displayedComponents: .date)
                         .onChange(of: date) { _, new in if task.due != nil { task.due = Day(new) } }
                 }
@@ -110,10 +107,10 @@ struct TaskForm: View {
         }
     }
 
-    private func quickDate(_ name: String, _ days: Int) -> some View {
-        let day = Day(.now).adding(days)
+    private func dateButton(_ name: String, _ days: Int?) -> some View {
+        let day = days.map { Day(.now).adding($0) }
         return Button(name) {
-            date = day.start()
+            if let day { date = day.start() } else { task.dueMinute = nil }
             task.due = day
         }
         .buttonStyle(PlainButton(isOn: task.due == day))
