@@ -44,7 +44,7 @@ enum Wording {
         var marker = overload.task
         marker.due = overload.due
         marker.dueMinute = nil
-        let due = (due(marker, now: now) ?? "Due today").replacingOccurrences(of: "Was due", with: "due").startingLowercase
+        let due = (Self.due(marker, now: now) ?? "Due today").replacingOccurrences(of: "Was due", with: "due").startingLowercase
         return "\(overload.kind.name) tasks \(due) are \(duration(overload.over)) over your free time. Want to ask for help?"
     }
 

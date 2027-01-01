@@ -38,7 +38,9 @@ extension Kitchen {
         if let back = offUntil, back > now {
             // A daily notification can't wait for a start date, so these are dated.
             // Opening the app after the break puts the daily ones back.
-            let all = (times.map { ($0, false) } + [plan.reviewAt].compactMap { $0 }.map { ($0, true) }).sorted { $0.0 < $1.0 }
+            var all: [(minute: Int, isReview: Bool)] = times.map { ($0, false) }
+            if let minute = plan.reviewAt { all.append((minute, true)) }
+            all.sort { $0.minute < $1.minute }
             var day = Day(back)
             while found.count < 45, !all.isEmpty {
                 for (minute, isReview) in all where found.count < 45 {

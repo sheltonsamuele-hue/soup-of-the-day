@@ -107,14 +107,14 @@ final class SoupUITests: XCTestCase {
         tap("Reminders and nudges")
         XCTAssertTrue(app.buttons["Turn on notifications"].waitForExistence(timeout: 10), app.debugDescription)
         shot("notices")
-        tap("Add 1:00 PM")
-        XCTAssertTrue(app.buttons["Remove 1:00 PM"].waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add 1:00'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove 1:00'")).firstMatch.waitForExistence(timeout: 10))
         tap("Close")
 
         // Four hours never fit in the standard three and a half hour evening.
         addTask("Paint the fence")
         tap("Today")
-        let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Time'")).firstMatch
+        let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Time, '")).firstMatch
         time.tap()
         tap("4\u{00A0}h")
         tap("Save")
