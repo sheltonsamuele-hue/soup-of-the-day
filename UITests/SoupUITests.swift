@@ -120,7 +120,12 @@ final class SoupUITests: XCTestCase {
         // Due today, so it outranks the simulator's own reminders.
         tap("Today")
         let saveTo = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Save to'")).firstMatch
-        for _ in 0..<5 where !(saveTo.exists && saveTo.isHittable) { app.collectionViews.firstMatch.swipeUp() }
+        // Drag along the edge, so the drag can't land on a menu.
+        for _ in 0..<4 where !(saveTo.exists && saveTo.isHittable) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.7))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.3)))
+        }
+        shot("saveto")
         XCTAssertTrue(saveTo.waitForExistence(timeout: 10), app.debugDescription)
         saveTo.tap()
         let list = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reminders: '")).firstMatch
