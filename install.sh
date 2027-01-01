@@ -8,7 +8,8 @@ XTOOL_VERSION="2.0.0-beta.6"
 XTOOL_SHA256="acae26b8cbaf170d8c38d66fe504950936de4ddb9e0ba57a2aecb56abd0f73d9"
 SUPPORT="$HOME/Library/Application Support/SoupOfTheDay"
 XTOOL_DIR="$SUPPORT/xtool-$XTOOL_VERSION"
-XTOOL="$XTOOL_DIR/xtool.app/Contents/MacOS/xtool"
+# The app itself opens a window. This script inside it runs xtool in Terminal.
+XTOOL="$XTOOL_DIR/xtool.app/Contents/Resources/bin/xtool"
 
 fail() { echo "Error: $*" >&2; exit 1; }
 
