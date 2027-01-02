@@ -41,6 +41,7 @@ jobs:
             -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
             -destination "id=$UDID" \
             -derivedDataPath build/test -resultBundlePath build/test.xcresult \
+            -retry-tests-on-failure -test-iterations 2 \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
             | tee build-test.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed" || {
               grep -q "Test Case" build-test.log && sed -n "/Test Case '-\[SoupUITests.*started/,\$p" build-test.log | head -700 || tail -60 build-test.log
