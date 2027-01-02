@@ -80,7 +80,7 @@ enum Look: String, Codable, CaseIterable, Identifiable {
                     palette: Palette(page: 0x123A6E, ink: 0xF2F7FF, muted: 0xC3D6F0, line: 0x6F97CC,
                                      primary: 0xFFFFFF, onPrimary: 0x123A6E, selected: 0x2B5A99, field: 0x1B4780),
                     radius: 3, head: "SoupDraftBold", body: "SoupDraftBody", bold: "SoupDraftBold",
-                    isDark: true, accent: 0x8FB2E2)
+                    isDark: true, accent: 0xA5C4EC)
         }
     }
 
