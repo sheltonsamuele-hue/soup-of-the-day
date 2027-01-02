@@ -183,8 +183,8 @@ final class KitchenModel: ObservableObject {
 
     func comeBack() { change { $0.offUntil = nil } }
 
-    /// A button on a notification, on the iPhone or the Watch.
-    func handle(_ action: NoticeCenter.Action, taskID: UUID) async {
+    /// A button on the widget or on a notification, on the iPhone or the Watch.
+    func handle(_ action: TaskAction, taskID: UUID) async {
         tick()
         await sync()
         // It may have been finished or changed since the notification was made.
@@ -196,7 +196,13 @@ final class KitchenModel: ObservableObject {
             case .stop: if kitchen.run?.taskID == taskID { stop() }
             }
         }
-        // iOS may pause the app right after this, so don't wait for things to settle.
+        await settle()
+    }
+
+    /// Finishes up after something outside the app's own screens changed a task.
+    /// iOS may pause the app right after this, so nothing is left for later.
+    func settle() async {
+        refreshCalendar()
         scheduling?.cancel()
         await notices.updateAccess()
         await notices.showRunning(kitchen.task(kitchen.run?.taskID), title: look.working)
@@ -338,7 +344,8 @@ final class KitchenModel: ObservableObject {
 
     /// `listID` is a Reminders list, or nil to keep the task in this app.
     /// Returns false when nothing was saved, so the form can stay open.
-    func add(_ task: SoupTask, to listID: String?) -> Bool {
+    /// `remembers` makes the list the usual place for new tasks.
+    func add(_ task: SoupTask, to listID: String?, remembers: Bool = true) -> Bool {
         var task = task
         task.made = .now
         if let listID, let list = lists.first(where: { $0.id == listID }) {
@@ -352,7 +359,7 @@ final class KitchenModel: ObservableObject {
         let before = overload
         let saved = change(Toast(text: "Saved.")) {
             $0.add(task, now: self.now)
-            $0.saveTo = listID
+            if remembers { $0.saveTo = listID }
             // Saving to a list that was turned off would make the task vanish.
             if let listID, $0.use(ofList: listID) == .off { $0.listUses[listID] = .personal }
         }

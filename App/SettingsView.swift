@@ -23,6 +23,13 @@ struct SettingsView: View {
                     Text("Your hours, calendar, reminders and helpers are in My day.")
                 }
                 Section {
+                    Text("Say “Add a task in Soup”, “What’s next in Soup” or “Finish my task in Soup”.")
+                } header: {
+                    Text("Siri")
+                } footer: {
+                    Text("You can include a date, such as “call the dentist tomorrow at 3”. The Shortcuts app has more, and the Lock Screen has an Add button under widgets.")
+                }
+                Section {
                     Button("Save a backup") {
                         do {
                             backup = BackupFile(data: try model.backup())

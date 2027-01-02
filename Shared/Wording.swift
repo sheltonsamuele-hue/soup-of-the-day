@@ -57,6 +57,6 @@ enum Wording {
     }
 }
 
-private extension String {
+extension String {
     var startingLowercase: String { prefix(1).lowercased() + dropFirst() }
 }

@@ -137,7 +137,7 @@ struct Kitchen: Codable, Equatable {
     /// When the top task could change without anyone touching the app.
     func nextChange(after now: Date) -> Date {
         let midnight = Day(now).adding(1).start()
-        return tasks.compactMap(\.hiddenUntil).filter { $0 > now }.reduce(midnight, min)
+        return (tasks.compactMap(\.hiddenUntil) + [offUntil].compactMap { $0 }).filter { $0 > now }.reduce(midnight, min)
     }
 
     // MARK: Changes

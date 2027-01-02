@@ -11,8 +11,8 @@ final class SoupUITests: XCTestCase {
         app.launchArguments = []
     }
 
-    private func shot(_ name: String) {
-        let screenshot = XCTAttachment(screenshot: app.screenshot())
+    private func shot(_ name: String, _ picture: XCUIScreenshot? = nil) {
+        let screenshot = XCTAttachment(screenshot: picture ?? app.screenshot())
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
@@ -175,6 +175,55 @@ final class SoupUITests: XCTestCase {
         app.launch()
         expectCurrent("Call the dentist")
         XCTAssertTrue(app.buttons["Buildings"].exists, app.debugDescription)
+    }
+
+    /// Adds the widget to the Home Screen, then starts a task with it while the app is closed.
+    func testWidgetStartsATask() throws {
+        addTask("Call the dentist")
+        tap("Save")
+        expectCurrent("Call the dentist")
+        app.terminate()
+
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func press(_ names: String..., timeout: TimeInterval = 20) {
+            let button = home.buttons.matching(NSPredicate(format: "label IN %@", names)).firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: timeout), "No \(names)\n" + home.debugDescription)
+            button.tap()
+        }
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 2.5)
+        press("Edit")
+        press("Add Widget")
+        let search = home.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 20), home.debugDescription)
+        search.tap()
+        search.typeText("Soup")
+        let result = home.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Soup of the Day' AND elementType IN %@",
+                        [XCUIElement.ElementType.cell, .staticText, .button].map { NSNumber(value: $0.rawValue) })
+        ).firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 20), home.debugDescription)
+        result.tap()
+        sleep(2)
+        press(" Add Widget", "Add Widget")
+        sleep(2)
+        press("Done")
+        let start = home.buttons["Start"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 30), home.debugDescription)
+        shot("widget-home", home.screenshot())
+        start.tap()
+        XCTAssertTrue(home.buttons["Done"].firstMatch.waitForExistence(timeout: 40), home.debugDescription)
+        shot("widget-running", home.screenshot())
+
+        app.launch()
+        expectCurrent("Call the dentist")
+        XCTAssertTrue(app.buttons["Done, into the pot"].waitForExistence(timeout: 10), app.debugDescription)
+    }
+
+    func testTheAddLinkOpensTheForm() throws {
+        app.open(try XCTUnwrap(URL(string: "soupoftheday://add")))
+        XCTAssertTrue(app.descendants(matching: .any)["titleField"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
     }
 
     /// Runs against the simulator's real Reminders data.

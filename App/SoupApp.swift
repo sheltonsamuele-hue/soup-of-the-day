@@ -47,6 +47,14 @@ struct SoupApp: App {
                 model.syncSoon()
                 Task { await model.refreshAccess() }
             }
+            .onOpenURL { url in
+                guard url == DeepLink.add, model.loadProblem == nil else { return }
+                switch model.sheet {
+                case nil, .book, .settings, .timeOff, .later: model.sheet = .add
+                // Something may be half typed there, so leave it be.
+                default: break
+                }
+            }
             .onReceive(ticker) { _ in model.tick() }
             .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged).receive(on: RunLoop.main)) { _ in
                 model.syncSoon()

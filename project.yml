@@ -37,6 +37,13 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        # Lets Siri answer to the short name too.
+        INAlternativeAppNames:
+          - INAlternativeAppName: Soup
+            INAlternativeAppNamePronunciationHint: soup
+        CFBundleURLTypes:
+          - CFBundleURLName: com.soupoftheday.k7m4q2
+            CFBundleURLSchemes: [soupoftheday]
         UIAppFonts: &fonts [SoupBooksHead.ttf, SoupDraftBody.ttf, SoupDraftBold.ttf, SoupGardenBody.ttf, SoupGardenBold.ttf, SoupGardenHead.ttf, SoupKitchenBody.ttf, SoupKitchenBold.ttf, SoupKitchenHead.ttf, SoupNightBody.ttf, SoupNightBold.ttf, SoupNightHead.ttf, SoupPixelBody.ttf, SoupPixelBold.ttf, SoupPixelHead.ttf, SoupPlainBody.ttf, SoupPlainBold.ttf, SoupPlainHead.ttf, SoupPosterBody.ttf, SoupPosterBold.ttf, SoupPosterHead.ttf, SoupRecordBody.ttf, SoupRecordBold.ttf, SoupRecordHead.ttf, SoupReefBody.ttf, SoupReefBold.ttf, SoupReefHead.ttf, SoupTrailBody.ttf, SoupTrailBold.ttf, SoupTrailHead.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSRemindersFullAccessUsageDescription: See, add, edit and check off your reminders in Soup of the Day. They stay on this iPhone and in your own Reminders account.
@@ -52,6 +59,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.soupoftheday.k7m4q2.widget
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) WIDGET
         TARGETED_DEVICE_FAMILY: "1"
     entitlements:
       path: Widget/Widget.entitlements

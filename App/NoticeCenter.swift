@@ -5,7 +5,7 @@ import UserNotifications
 final class NoticeCenter {
     enum Access { case unknown, granted, denied }
 
-    enum Action: String { case start, skip, done, stop }
+    typealias Action = TaskAction
 
     static let runningID = "running"
 
