@@ -29,59 +29,11 @@ jobs:
           command -v xcodegen || brew install xcodegen
           xcodegen generate
 
-      - name: Test in the simulator
+      - name: Check that no screen test is left out
         run: |
-          set -o pipefail
-          xcodebuild -version
-          # The smallest phone this has to fit.
-          UDID=$(xcrun simctl create "Soup test" "iPhone 12 mini")
-          # A new simulator is slow until its first start has finished.
-          xcrun simctl bootstatus "$UDID" -b | tail -1
-          xcodebuild test \
-            -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
-            -destination "id=$UDID" \
-            -derivedDataPath build/test -resultBundlePath build/test.xcresult \
-            -retry-tests-on-failure -test-iterations 2 \
-            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
-            | tee build-test.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed" || {
-              grep -q "Test Case" build-test.log && sed -n "/Test Case '-\[SoupUITests.*started/,\$p" build-test.log | head -700 || tail -60 build-test.log
-              exit 1
-            }
-          xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
-          mkdir -p dist
-          shot() { jq -r --arg n "$1" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName' build/shots/manifest.json; }
-          cp "build/shots/$(shot home)" dist/screenshot.png
-          cp "build/shots/$(shot reminders)" dist/reminders.png
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: build/shots
-
-      # Small copies, so the screens can be checked from the log of a test build.
-      - name: Print the screens
-        if: github.event_name == 'workflow_dispatch' && !cancelled()
-        run: |
-          [ -d build/shots ] || xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
-          for name in home form done stuck list book settings saveto reminders day hours notices overload help timeoff resting looks look-plain look-trail look-night look-bold look-garden look-books look-reef look-records look-handheld look-blueprint shelf-night settings-night; do
-            file=$(jq -r --arg n "${name}_" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName // empty' build/shots/manifest.json)
-            [ -n "$file" ] || { echo "No $name screen"; continue; }
-            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "build/shots/$file" --out small.jpg >/dev/null
-            base64 -i small.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/SHOT $name /"
-            echo
+          for name in $(grep -oE 'func test[A-Za-z]+' UITests/*.swift | awk '{print $2}'); do
+            grep -q "SoupUITests/$name" .github/workflows/build.yml || { echo "error: $name isn't in any test part"; exit 1; }
           done
-
-      - name: Collect evidence
-        if: failure()
-        run: |
-          mkdir -p evidence
-          cp build-test.log evidence/ || true
-          xcrun xcresulttool export attachments --path build/test.xcresult --output-path evidence/shots || true
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: evidence
-          path: evidence
 
       - name: Build for iPhone
         run: |
@@ -122,6 +74,95 @@ jobs:
           name: SoupOfTheDay
           path: dist
 
+  # Each part gets its own Mac, so they run at the same time.
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: rules-and-plan
+            only: -only-testing:SoupTests -only-testing:SoupUITests/SoupUITests/testPlanTheDayAndTakeTimeOff
+          - suite: cook
+            only: -only-testing:SoupUITests/SoupUITests/testCookATaskUndoItAndRelaunch
+            screen: home
+            picture: screenshot.png
+          - suite: reminders
+            only: -only-testing:SoupUITests/SoupUITests/testRemindersAddEditCompleteUndo
+            screen: reminders
+            picture: reminders.png
+          - suite: looks
+            only: -only-testing:SoupUITests/SoupUITests/testEveryLook
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate the Xcode project
+        run: |
+          command -v xcodegen || brew install xcodegen
+          xcodegen generate
+
+      - name: Test in the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          # The smallest phone this has to fit.
+          UDID=$(xcrun simctl create "Soup test" "iPhone 12 mini")
+          # A new simulator is slow until its first start has finished.
+          xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcodebuild test \
+            -project SoupOfTheDay.xcodeproj -scheme SoupOfTheDay \
+            -destination "id=$UDID" \
+            -derivedDataPath build/test -resultBundlePath build/test.xcresult \
+            -retry-tests-on-failure -test-iterations 2 ${{ matrix.only }} \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- \
+            | tee build-test.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed" || {
+              grep -q "Test Case" build-test.log && sed -n "/Test Case '-\[SoupUITests.*started/,\$p" build-test.log | head -700 || tail -60 build-test.log
+              exit 1
+            }
+          xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
+          mkdir screen
+          if [ -n "${{ matrix.screen }}" ]; then
+            file=$(jq -r --arg n "${{ matrix.screen }}_" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName' build/shots/manifest.json)
+            cp "build/shots/$file" "screen/${{ matrix.picture }}"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.screen
+        with:
+          name: screen-${{ matrix.suite }}
+          path: screen
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ matrix.suite }}
+          path: build/shots
+
+      # Small copies, so the screens can be checked from the log of a test build.
+      - name: Print the screens
+        if: github.event_name == 'workflow_dispatch' && !cancelled()
+        run: |
+          [ -d build/shots ] || xcrun xcresulttool export attachments --path build/test.xcresult --output-path build/shots
+          for name in home form done stuck list book settings saveto reminders day hours notices overload help timeoff resting looks look-plain look-trail look-night look-bold look-garden look-books look-reef look-records look-handheld look-blueprint shelf-night settings-night; do
+            file=$(jq -r --arg n "${name}_" '[.[].attachments[] | select(.suggestedHumanReadableName | startswith($n))][0].exportedFileName // empty' build/shots/manifest.json)
+            [ -n "$file" ] || { echo "No $name screen"; continue; }
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "build/shots/$file" --out small.jpg >/dev/null
+            base64 -i small.jpg | tr -d '\n' | fold -w 4000 | sed "s/^/SHOT $name /"
+            echo
+          done
+
+      - name: Collect evidence
+        if: failure()
+        run: |
+          mkdir -p evidence
+          cp build-test.log evidence/ || true
+          xcrun xcresulttool export attachments --path build/test.xcresult --output-path evidence/shots || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: evidence-${{ matrix.suite }}
+          path: evidence
+
   # Xcode 16.2 is the newest version that runs on macOS Sonoma.
   xcode-16:
     needs: build
@@ -150,7 +191,7 @@ jobs:
 
   release:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [build, xcode-16]
+    needs: [build, test, xcode-16]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -159,6 +200,11 @@ jobs:
         with:
           name: SoupOfTheDay
           path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screen-*
+          path: dist
+          merge-multiple: true
       - name: Publish this build
         env:
           GH_TOKEN: ${{ github.token }}
