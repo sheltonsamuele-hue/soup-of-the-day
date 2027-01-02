@@ -86,7 +86,7 @@ struct TaskCard: View {
             .lettering(.widgetTask)
             .foregroundStyle(ink)
             .lineLimit(3)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.7)
             .invalidatableContent()
         Group {
             if let start = entry.startedAt {
@@ -108,12 +108,12 @@ struct TaskCard: View {
         if mode == .fullColor {
             switch entry.look {
             case .soup:
-                PotView(items: items, mood: entry.isResting ? .asleep : .awake).frame(width: 84, height: 52)
+                PotView(items: items, mood: entry.isResting ? .asleep : .awake).frame(width: 74, height: 46)
             case .plain:
                 EmptyView()
             default:
                 SceneView(look: entry.look, items: items, day: entry.pot.day, isAsleep: entry.isResting, size: .small)
-                    .frame(width: 69, height: 60)
+                    .frame(width: 60, height: 52)
                     .clipShape(RoundedRectangle(cornerRadius: min(entry.look.radius, 10)))
             }
         }

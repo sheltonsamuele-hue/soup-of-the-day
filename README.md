@@ -7,6 +7,12 @@ your Apple Reminders. It estimates what fits in your day, warns you when somethi
 11 styles. Everything stays on the phone, with backup and restore in Settings.
 See [PLAN.md](PLAN.md) for what's built and what's next.
 
+## Siri
+
+Say "Add a task in Soup", "What's next in Soup", "Start my task in Soup", "Finish my task in Soup",
+"Skip my task in Soup" or "Take time off in Soup". The Shortcuts app has the same actions, and so does
+the Action button on iPhones that have one.
+
 ## Install or renew
 
 You need a Mac with macOS 14.5 or later, [Xcode](https://developer.apple.com/download/all/)
