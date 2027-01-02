@@ -112,6 +112,7 @@ struct TaskForm: View {
     private func dateButton(_ name: String, _ days: Int?) -> some View {
         let day = days.map { Day(.now).adding($0) }
         return Button(name) {
+            isTyping = false
             if let day { date = day.start() } else { task.dueMinute = nil }
             task.due = day
         }
