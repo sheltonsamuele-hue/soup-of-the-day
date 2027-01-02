@@ -6,8 +6,8 @@ One task at a time, chosen for you, with a realistic view of what fits in your d
 
 1. **Install test**: passed on an iPhone XR (iOS 18.6.2) and an iPhone 12 mini (iOS 17.7).
 2. **Core**: built. One-task screen, ranking, timing, putting off, repeating tasks, Apple Reminders, recipe book, widget, backup.
-3. **Day planning**: next. Hours, calendar, block-outs, capacity, overload alerts, reminders, nudges, Time off, end-of-day review.
-4. **Polish**: fonts, all 11 styles, Lock Screen widget, widget and notification buttons, Siri and Action button, smart typing.
+3. **Day planning**: built. Hours, calendar, block-outs, capacity, overload alerts, reminders, nudges, Time off, end-of-day review.
+4. **Polish**: all 11 styles and their fonts are built. Next: Lock Screen widget, widget and notification buttons, Siri and Action button, smart typing.
 
 ## Version 1
 
@@ -30,7 +30,7 @@ One task at a time, chosen for you, with a realistic view of what fits in your d
   - Edits change only the fields that were touched. Nothing is deleted from Reminders without asking.
   - Apple does not let other apps read subtasks, tags or flags.
 - Repeating tasks, full task list, recipe book, backup and restore.
-- Style choice, 11 in all: Soup of the Day, Plain, Trail map, Night sky, Bold shapes, Greenhouse, Bookshelf, Coral reef, Record player, Handheld, Blueprint. Soup and Plain are built first. `design/` holds a working web version of all of them.
+- Style choice, 11 in all: Soup of the Day, Plain, Trail map, Night sky, Bold shapes, Greenhouse, Bookshelf, Coral reef, Record player, Handheld, Blueprint. `design/` holds a working web version, and the app draws from the same `design/styles.js`.
 
 ## After version 1
 
