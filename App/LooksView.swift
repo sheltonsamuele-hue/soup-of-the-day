@@ -92,7 +92,7 @@ struct PlainDayView: View {
                     if !done.isEmpty { Text(doneText(done)).foregroundStyle(Tone.muted) }
                     if outlook.slots.isEmpty { Text("Nothing else planned today.").foregroundStyle(Tone.muted) }
                     ForEach(outlook.slots) { slot in
-                        row(slot.time.start.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()), slot.title,
+                        row(slot.time.start.formatted(date: .omitted, time: .shortened), slot.title,
                             Int((slot.time.duration / 60).rounded()), isBusy: slot.isBusy,
                             isNext: !slot.isBusy && slot.title == model.ranked.first?.title)
                     }
@@ -116,7 +116,7 @@ struct PlainDayView: View {
 
     private func row(_ time: String, _ title: String, _ minutes: Int, isBusy: Bool, isNext: Bool) -> some View {
         HStack(spacing: 10) {
-            Text(time).foregroundStyle(Tone.muted).frame(minWidth: 44, alignment: .trailing)
+            Text(time).foregroundStyle(Tone.muted).frame(minWidth: 66, alignment: .trailing)
             HStack {
                 Text(title).lineLimit(2)
                 Spacer(minLength: 8)
