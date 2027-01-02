@@ -46,6 +46,15 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee build-device.log | grep -E "error:|BUILD" || { tail -60 build-device.log; exit 1; }
 
+      - name: Check that Siri's commands are in the app
+        run: |
+          DATA=build/device/Build/Products/Release-iphoneos/SoupOfTheDay.app/Metadata.appintents/extract.actionsdata
+          jq -r '.actions | keys[]' "$DATA"
+          jq -r '.. | strings | select(contains("applicationName"))' "$DATA"
+          for name in AddTask NextTask StartTask FinishTask SkipTask TimeOff; do
+            jq -e --arg n "${name}Intent" '.actions | has($n)' "$DATA" >/dev/null || { echo "error: no $name command"; exit 1; }
+          done
+
       # xtool reads the permissions each part needs from its signature, then
       # replaces the signature with yours when it installs.
       - name: Package
