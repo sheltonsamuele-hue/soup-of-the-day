@@ -47,7 +47,7 @@ final class Artist {
             let options: [String: Any] = [
                 "items": names, "seed": seed, "nap": isAsleep, "mini": size != .live, "cover": size == .cover, "plan": plan,
             ]
-            guard let svg = text(script?.invokeMethod("scene", withArguments: [look.rawValue, options])),
+            guard let svg = self.text(script?.invokeMethod("scene", withArguments: [look.rawValue, options])),
                   let picture = Picture(svg: svg)
             else { return nil }
             if pictures.count > 60 { pictures = [:] }
@@ -84,6 +84,5 @@ struct SceneView: View {
             picture?.draw(in: context, look: look)
         }
         .clipped()
-        .accessibilityHidden(true)
     }
 }

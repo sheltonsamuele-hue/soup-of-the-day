@@ -27,12 +27,12 @@ extension Kitchen {
 
         func reminder(_ id: String, _ when: Notice.When, at date: Date) -> Notice {
             guard let task = ranked(now: date).first else {
-                return Notice(id: id, when: when, title: "What’s cooking?", body: "Add a task whenever you’re ready.", style: .plain)
+                return Notice(id: id, when: when, title: look.isSoup ? "What’s cooking?" : "What’s next?", body: "Add a task whenever you’re ready.", style: .plain)
             }
             return Notice(id: id, when: when, title: "Next up", body: task.title, style: .task, taskID: task.id)
         }
         func review(_ id: String, _ when: Notice.When) -> Notice {
-            Notice(id: id, when: when, title: "Time to put the lid on", body: "Take a minute to close out the day.", style: .review)
+            Notice(id: id, when: when, title: look.isSoup ? "Time to put the lid on" : "That’s the day", body: "Take a minute to close out the day.", style: .review)
         }
 
         if let back = offUntil, back > now {

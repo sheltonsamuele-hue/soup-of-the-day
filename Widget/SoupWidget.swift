@@ -7,12 +7,14 @@ struct TaskEntry: TimelineEntry {
     var detail: String?
     /// Set while a task is being worked on.
     var startedAt: Date?
-    var items: [Ingredient] = []
+    var pot = Soup(day: Day(.now))
+    var look = Look.soup
 }
 
 struct TaskProvider: TimelineProvider {
     func placeholder(in context: Context) -> TaskEntry {
-        TaskEntry(date: .now, title: "Your next task", items: [.carrot, .herb, .tomato])
+        let items = [Ingredient.carrot, .herb, .tomato].map { Finished(title: "", ingredient: $0, at: .now) }
+        return TaskEntry(date: .now, title: "Your next task", pot: Soup(day: Day(.now), items: items))
     }
 
     func getSnapshot(in context: Context, completion: @escaping (TaskEntry) -> Void) {
@@ -41,14 +43,13 @@ struct TaskProvider: TimelineProvider {
     private func entry(_ kitchen: Kitchen, at date: Date) -> TaskEntry {
         var kitchen = kitchen
         kitchen.rollOver(now: date)
-        let items = kitchen.pot.items.map(\.ingredient)
         guard let task = kitchen.ranked(now: date).first else {
-            return TaskEntry(date: date, title: "Nothing left to cook", items: items)
+            return TaskEntry(date: date, title: kitchen.look.nothingLeft, pot: kitchen.pot, look: kitchen.look)
         }
         let run = kitchen.run.flatMap { $0.taskID == task.id ? $0 : nil }
         return TaskEntry(
             date: date, title: task.title, detail: Wording.due(task, now: date),
-            startedAt: run?.startedAt.addingTimeInterval(-task.spent), items: items
+            startedAt: run?.startedAt.addingTimeInterval(-task.spent), pot: kitchen.pot, look: kitchen.look
         )
     }
 }
@@ -58,26 +59,40 @@ struct TaskCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            PotView(items: entry.items).frame(width: 84, height: 52)
+            art
             Spacer(minLength: 0)
             Text(entry.title)
-                .font(.system(.headline, design: .serif))
-                .foregroundStyle(Color.iron)
+                .lettering(.widgetTask)
+                .foregroundStyle(Tone.ink)
                 .lineLimit(3)
                 .minimumScaleFactor(0.8)
             Group {
                 if let start = entry.startedAt {
-                    Text("Cooking \(Text(start, style: .timer))")
+                    Text("\(entry.look.working) \(Text(start, style: .timer))")
                 } else if let detail = entry.detail {
                     Text(detail)
                 }
             }
-            .font(.caption)
-            .foregroundStyle(Color.mutedInk)
+            .lettering(.caption)
+            .foregroundStyle(Tone.muted)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .dressed(in: entry.look)
+    }
+
+    @ViewBuilder
+    private var art: some View {
+        let items = entry.pot.items.map(\.ingredient)
+        switch entry.look {
+        case .soup: PotView(items: items).frame(width: 84, height: 52)
+        case .plain: EmptyView()
+        default:
+            SceneView(look: entry.look, items: items, day: entry.pot.day, size: .small)
+                .frame(width: 69, height: 60)
+                .clipShape(RoundedRectangle(cornerRadius: min(entry.look.radius, 10)))
+        }
     }
 }
 
@@ -85,7 +100,7 @@ struct TaskCard: View {
 struct SoupWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "SoupWidget", provider: TaskProvider()) { entry in
-            TaskCard(entry: entry).containerBackground(Color.linen, for: .widget)
+            TaskCard(entry: entry).containerBackground(entry.look.color(.page), for: .widget)
         }
         .configurationDisplayName("Current task")
         .description("Shows the one task to do next.")

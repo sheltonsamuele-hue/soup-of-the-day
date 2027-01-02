@@ -77,6 +77,14 @@ final class KitchenModel: ObservableObject {
         load()
     }
 
+    var look: Look { kitchen.look }
+
+    func wear(_ look: Look) {
+        sheet = nil
+        guard look != kitchen.look else { return }
+        change(Toast(text: "\(look.name) is on.", canUndo: true)) { $0.look = look }
+    }
+
     var ranked: [SoupTask] { kitchen.ranked(now: now, quick: isQuick) }
 
     func load() {
@@ -191,7 +199,7 @@ final class KitchenModel: ObservableObject {
         // iOS may pause the app right after this, so don't wait for things to settle.
         scheduling?.cancel()
         await notices.updateAccess()
-        await notices.showRunning(kitchen.task(kitchen.run?.taskID))
+        await notices.showRunning(kitchen.task(kitchen.run?.taskID), title: look.working)
         await updateNotices()
     }
 
@@ -205,7 +213,7 @@ final class KitchenModel: ObservableObject {
             try store.save(next)
             let wasRunning = kitchen.run?.taskID
             kitchen = next
-            if wasRunning != next.run?.taskID { Task { await notices.showRunning(next.task(next.run?.taskID)) } }
+            if wasRunning != next.run?.taskID { Task { await notices.showRunning(next.task(next.run?.taskID), title: next.look.working) } }
             replan()
             WidgetCenter.shared.reloadAllTimelines()
             return true
@@ -271,7 +279,7 @@ final class KitchenModel: ObservableObject {
         }
         guard saved, let outcome else { return }
         undo?.remote = undoRemote
-        var text = "\(outcome.item.ingredient.name) added."
+        var text = "\(look.added(kitchen.pot))."
         if let minutes = outcome.item.minutes { text += " Took \(Wording.duration(minutes))." }
         let fixable = offersFix && outcome.item.minutes != nil
         toast = Toast(text: text, fix: fixable ? outcome.item : nil, canUndo: canUndo)

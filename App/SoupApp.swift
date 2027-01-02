@@ -16,6 +16,7 @@ struct SoupApp: App {
             let store = KitchenStore.current()
             try? FileManager.default.removeItem(at: store.fileURL)
             try? FileManager.default.removeItem(at: store.directory.appendingPathComponent("task.json"))
+            if ProcessInfo.processInfo.arguments.contains("-sampleDay") { try? store.save(.sample) }
         }
         #endif
         _model = StateObject(wrappedValue: KitchenModel.shared)
@@ -31,8 +32,8 @@ struct SoupApp: App {
                 }
             }
             .environmentObject(model)
-            .tint(Color.sage)
-            .preferredColorScheme(.light)
+            .dressed(in: model.look)
+            .preferredColorScheme(model.look.isDark ? .dark : .light)
             .alert("That didn’t work", isPresented: .init(
                 get: { model.problem != nil && model.sheet == nil }, set: { if !$0 { model.problem = nil } }
             )) {

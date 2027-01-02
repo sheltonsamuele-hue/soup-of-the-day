@@ -8,7 +8,10 @@ struct SettingsView: View {
 
     var body: some View {
         SheetPage(title: "Settings") {
-            Form {
+            LookForm {
+                Section {
+                    NavigationLink { LooksView() } label: { LabeledContent("Style", value: model.look.name) }
+                }
                 Section {
                     reminders
                 } header: {
@@ -31,7 +34,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Backup")
                 } footer: {
-                    Text("A backup holds your tasks, times and recipes. Save one to iCloud Drive now and then, and use it to move to another iPhone.")
+                    Text("A backup holds your tasks, times and finished days. Save one to iCloud Drive now and then, and use it to move to another iPhone.")
                 }
                 Section {
                     LabeledContent("Renew before", value: renewal)

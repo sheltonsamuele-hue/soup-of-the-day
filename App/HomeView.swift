@@ -6,7 +6,7 @@ struct HomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            KitchenScene(items: model.kitchen.pot.items.map(\.ingredient), mood: isOff ? .asleep : model.isHappy ? .happy : .awake)
+            scene
                 .frame(minHeight: 96, maxHeight: .infinity)
                 .overlay(alignment: .top) {
                     if let toast = model.toast, model.sheet == nil { ToastView(toast: toast).padding(.top, 8) }
@@ -14,8 +14,8 @@ struct HomeView: View {
             panel
             tabs
         }
-        .background(Color.linen)
-        .foregroundStyle(Color.iron)
+        .background(Tone.page)
+        .foregroundStyle(Tone.ink)
         // Typing in a sheet shouldn't squash the screen behind it.
         .ignoresSafeArea(.keyboard)
         .sensoryFeedback(.success, trigger: model.isHappy) { _, isHappy in isHappy }
@@ -40,15 +40,35 @@ struct HomeView: View {
         }
     }
 
+    private var look: Look { model.look }
+
+    @ViewBuilder
+    private var scene: some View {
+        let pot = model.kitchen.pot, count = pot.items.count
+        let items = pot.items.map(\.ingredient)
+        switch look {
+        case .soup:
+            KitchenScene(items: items, mood: isOff ? .asleep : model.isHappy ? .happy : .awake)
+        case .plain:
+            PlainDayView()
+        default:
+            SceneView(look: look, items: items, day: pot.day, isAsleep: isOff)
+                .accessibilityElement()
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel("\(look.name), \(count) \(count == 1 ? "task" : "tasks") done today")
+        }
+    }
+
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(model.now.formatted(.dateTime.weekday(.wide)))’s soup")
-                    .font(.soupHeading)
+                Text(look.dayName(Day(model.now)))
+                    .lineLimit(2)
+                    .lettering(.heading)
                     .accessibilityAddTraits(.isHeader)
                 Text(summary)
-                    .font(.subheadline)
-                    .foregroundStyle(Color.mutedInk)
+                    .lettering(.small)
+                    .foregroundStyle(Tone.muted)
                     .accessibilityIdentifier("summary")
             }
             Spacer()
@@ -78,7 +98,7 @@ struct HomeView: View {
             if let days = daysLeft {
                 Text(days <= 0 ? "This app stops opening today. Renew it from your Mac."
                      : "Renew this app from your Mac \(days == 1 ? "by tomorrow" : "within \(days) days").")
-                    .font(.subheadline)
+                    .lettering(.small)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(Color(hex: 0xF6DCCB), in: RoundedRectangle(cornerRadius: 8))
@@ -94,7 +114,7 @@ struct HomeView: View {
                     model.isQuick = false
                 }
             } else {
-                message("Nothing left to cook", "Everything is done or saved for later.", button: "Add a task") {
+                message(look.nothingLeft, "Everything is done or saved for later.", button: "Add a task") {
                     model.sheet = .add
                 }
             }
@@ -115,7 +135,7 @@ struct HomeView: View {
     private func current(_ task: SoupTask) -> some View {
         let run = model.kitchen.run.flatMap { $0.taskID == task.id ? $0 : nil }
         Text(task.title)
-            .font(task.title.count > 60 ? .title3.weight(.semibold) : .soupTitle)
+            .lettering(task.title.count > 60 ? .longTask : .task)
             .lineLimit(5)
             .minimumScaleFactor(0.7)
             .fixedSize(horizontal: false, vertical: true)
@@ -123,17 +143,17 @@ struct HomeView: View {
             .accessibilityIdentifier("currentTask")
         Group {
             if let run {
-                Text("Cooking for \(Text(run.startedAt.addingTimeInterval(-task.spent), style: .timer)). About \(Wording.duration(model.kitchen.estimate(task))) expected.")
+                Text("\(look.working) for \(Text(run.startedAt.addingTimeInterval(-task.spent), style: .timer)). About \(Wording.duration(model.kitchen.estimate(task))) expected.")
             } else {
                 Text(Wording.reason(task, in: model.kitchen, now: model.now))
             }
         }
-        .foregroundStyle(Color.mutedInk)
+        .foregroundStyle(Tone.muted)
         .fixedSize(horizontal: false, vertical: true)
         if run == nil, let overload = model.overload {
             Button { model.sheet = .help(overload.task, over: overload.over) } label: {
                 Text(Wording.overload(overload, now: model.now))
-                    .font(.subheadline)
+                    .lettering(.small)
                     .multilineTextAlignment(.leading)
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -143,7 +163,7 @@ struct HomeView: View {
             .buttonStyle(.plain)
         }
         if run != nil {
-            Button("Done, into the pot") { model.finish(task) }.buttonStyle(SoupButton())
+            Button(look.finishButton) { model.finish(task) }.buttonStyle(SoupButton())
         } else {
             Button("Start") { model.start(task) }.buttonStyle(SoupButton())
         }
@@ -164,8 +184,8 @@ struct HomeView: View {
 
     @ViewBuilder
     private func message(_ title: String, _ detail: String, button: String, action: @escaping () -> Void) -> some View {
-        Text(title).font(.soupTitle).accessibilityAddTraits(.isHeader)
-        Text(detail).foregroundStyle(Color.mutedInk)
+        Text(title).lettering(.title).accessibilityAddTraits(.isHeader)
+        Text(detail).foregroundStyle(Tone.muted)
         Button(button, action: action).buttonStyle(SoupButton())
     }
 
@@ -173,20 +193,20 @@ struct HomeView: View {
         HStack(spacing: 0) {
             tab("Add", "plus", .add)
             tab("All tasks", "list.bullet", .list)
-            tab("Recipes", "book", .book)
+            tab(look.details.tab, "book", .book)
             tab("My day", "clock", .day)
             tab("Settings", "gearshape", .settings)
         }
-        .overlay(alignment: .top) { Color.line.opacity(0.6).frame(height: 1) }
+        .overlay(alignment: .top) { Rectangle().fill(Tone.line).opacity(0.6).frame(height: 1) }
     }
 
     private func tab(_ name: String, _ symbol: String, _ sheet: Sheet) -> some View {
         Button { model.sheet = sheet } label: {
             VStack(spacing: 3) {
                 Image(systemName: symbol).font(.system(size: 20)).frame(height: 24)
-                Text(name).font(.footnote.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(name).lettering(.tab).lineLimit(1).minimumScaleFactor(0.7)
             }
-            .foregroundStyle(Color.mutedInk)
+            .foregroundStyle(Tone.muted)
             .frame(maxWidth: .infinity, minHeight: 56)
             .contentShape(Rectangle())
         }

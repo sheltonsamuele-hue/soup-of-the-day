@@ -13,7 +13,7 @@ struct RecoveryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 PotView(items: [], mood: .asleep).frame(height: 130)
-                Text("Your tasks couldn’t be opened").font(.soupTitle).accessibilityAddTraits(.isHeader)
+                Text("Your tasks couldn’t be opened").lettering(.title).accessibilityAddTraits(.isHeader)
                 Text("Nothing has been changed or deleted. \(reason)")
                 Button("Try again") { model.load() }.buttonStyle(SoupButton())
                 Button("Restore a backup") { isPicking = true }.buttonStyle(PlainButton())
@@ -21,8 +21,8 @@ struct RecoveryView: View {
             }
             .padding(24)
         }
-        .background(Color.linen)
-        .foregroundStyle(Color.iron)
+        .background(Tone.page)
+        .foregroundStyle(Tone.ink)
         .modifier(BackupPicker(isPicking: $isPicking))
         .confirmationDialog("Start with an empty list?", isPresented: $isConfirming, titleVisibility: .visible) {
             Button("Start fresh") { model.startFresh() }
@@ -61,7 +61,7 @@ struct BackupPicker: ViewModifier {
                 Button("Replace", role: .destructive) { model.restore(data) }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in
-                Text("Your tasks and recipes here are swapped for the ones in the backup.")
+                Text("Your tasks and finished days here are swapped for the ones in the backup.")
             }
     }
 }

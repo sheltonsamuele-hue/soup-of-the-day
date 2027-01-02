@@ -38,6 +38,7 @@ struct Kitchen: Codable, Equatable {
     var plan = Plan()
     /// Set during time off. Nothing nudges until then.
     var offUntil: Date?
+    var look = Look.soup
 
     init(now: Date = .now) { pot = Soup(day: Day(now)) }
 
@@ -56,6 +57,8 @@ struct Kitchen: Codable, Equatable {
         saveTo = try c.decodeIfPresent(String.self, forKey: .saveTo)
         plan = try c.decodeIfPresent(Plan.self, forKey: .plan) ?? Plan()
         offUntil = try c.decodeIfPresent(Date.self, forKey: .offUntil)
+        // A look this version doesn't have shouldn't keep the tasks from opening.
+        look = (try? c.decodeIfPresent(Look.self, forKey: .look)) ?? .soup
     }
 
     func task(_ id: UUID?) -> SoupTask? { tasks.first { $0.id == id } }

@@ -7,19 +7,8 @@ extension Color {
         )
     }
 
-    static let linen = Color(hex: 0xF6F1E6)
-    static let enamel = Color(hex: 0xFDFAF2)
     static let iron = Color(hex: 0x3D3A35)
-    static let mutedInk = Color(hex: 0x655E52)
-    static let line = Color(hex: 0x8F836D)
-    static let sage = Color(hex: 0x59674F)
-    static let paleSage = Color(hex: 0xDFE3D3)
     static let broth = Color(hex: 0xC98E54)
-}
-
-extension Font {
-    static let soupTitle = Font.system(.title, design: .serif)
-    static let soupHeading = Font.system(.title3, design: .serif)
 }
 
 enum Mood { case awake, happy, asleep }

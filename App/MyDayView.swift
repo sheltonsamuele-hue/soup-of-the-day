@@ -5,7 +5,7 @@ struct MyDayView: View {
 
     var body: some View {
         SheetPage(title: "My day") {
-            List {
+            LookList {
                 let outlook = model.outlook
                 Section {
                     if model.kitchen.isOff(at: model.now) {
@@ -54,16 +54,16 @@ struct MyDayView: View {
     private func slot(_ slot: Slot) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(slot.time.start.formatted(date: .omitted, time: .shortened))
-                .font(.subheadline)
-                .foregroundStyle(Color.mutedInk)
+                .lettering(.small)
+                .foregroundStyle(Tone.muted)
                 .frame(minWidth: 70, alignment: .trailing)
             // Busy time differs by its symbol as well as its color.
-            if slot.isBusy { Image(systemName: "calendar").foregroundStyle(Color.mutedInk).accessibilityHidden(true) }
-            Text(slot.title).foregroundStyle(slot.isBusy ? Color.mutedInk : Color.iron)
+            if slot.isBusy { Image(systemName: "calendar").foregroundStyle(Tone.muted).accessibilityHidden(true) }
+            Text(slot.title).foregroundStyle(slot.isBusy ? Tone.muted : Tone.ink)
             Spacer()
             Text(Wording.duration(max(1, Int((slot.time.duration / 60).rounded()))))
-                .font(.subheadline)
-                .foregroundStyle(Color.mutedInk)
+                .lettering(.small)
+                .foregroundStyle(Tone.muted)
         }
         .accessibilityElement(children: .combine)
     }
@@ -76,8 +76,8 @@ struct PlainPage: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background(Color.linen)
-            .foregroundStyle(Color.iron)
+            .background(Tone.page)
+            .foregroundStyle(Tone.ink)
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
     }
@@ -111,7 +111,7 @@ struct HoursView: View {
     }
 
     var body: some View {
-        Form {
+        LookForm {
             Section("Work hours") {
                 MinutePicker(title: "From", minute: model.plan(\.work.start))
                 MinutePicker(title: "To", minute: model.plan(\.work.end))
@@ -156,7 +156,7 @@ struct HoursView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.name.isEmpty ? "Blocked out" : item.name)
-                                Text(detail(item)).font(.subheadline).foregroundStyle(Color.mutedInk)
+                                Text(detail(item)).lettering(.small).foregroundStyle(Tone.muted)
                             }
                             Spacer()
                             Button("Remove") { model.changePlan { $0.blocks.removeAll { $0.id == item.id } } }
@@ -171,7 +171,7 @@ struct HoursView: View {
     }
 
     private var warning: some View {
-        Text("The end has to be later than the start.").font(.subheadline).foregroundStyle(Color(hex: 0x8C3B22))
+        Text("The end has to be later than the start.").lettering(.small).foregroundStyle(Tone.warning)
     }
 
     private func detail(_ item: BlockOut) -> String {
@@ -189,7 +189,7 @@ struct CalendarChoiceView: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Form {
+        LookForm {
             Section {
                 switch model.calendarAccess {
                 case .unknown:
@@ -229,7 +229,7 @@ struct NoticesView: View {
     private var times: [Int] { model.kitchen.plan.reminders.sorted() }
 
     var body: some View {
-        Form {
+        LookForm {
             switch model.noticeAccess {
             case .unknown:
                 Section {
@@ -303,7 +303,7 @@ struct HelpersView: View {
     private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        Form {
+        LookForm {
             Section {
                 TextField("Name", text: $name).textContentType(.name)
                 Picker("Helps with", selection: $kind) {
@@ -324,7 +324,7 @@ struct HelpersView: View {
                         HStack {
                             Text(helper.name)
                             Spacer()
-                            Text(helper.kind.name).foregroundStyle(Color.mutedInk)
+                            Text(helper.kind.name).foregroundStyle(Tone.muted)
                             Button("Remove") { model.changePlan { $0.helpers.removeAll { $0.id == helper.id } } }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel("Remove \(helper.name)")
@@ -353,16 +353,15 @@ struct ReviewView: View {
     }
 
     var body: some View {
-        List {
+        LookList {
             Section {
-                PotView(items: model.kitchen.pot.items.map(\.ingredient), mood: .happy)
-                    .frame(height: 140)
+                DayArt(soup: model.kitchen.pot, mood: .happy, height: 150)
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                 if model.kitchen.pot.items.isEmpty {
-                    Text("A quiet day. The pot will be here tomorrow.")
+                    Text("A quiet day. Tomorrow is a fresh start.")
                 } else {
-                    Text("Today you made \(model.kitchen.pot.name.lowercased()).")
+                    Text(model.look.isSoup ? "Today you made \(model.kitchen.pot.name.lowercased())." : "Done today:")
                     ForEach(model.kitchen.pot.items) { Text($0.title) }
                 }
             }
@@ -430,13 +429,13 @@ struct TimeOffView: View {
                     ForEach(choices) { choice in
                         Button(choice.id) { take(until: choice.until) }.buttonStyle(PlainButton())
                         if let warning = choice.warning {
-                            Text(warning).font(.subheadline).foregroundStyle(Color.mutedInk)
+                            Text(warning).lettering(.small).foregroundStyle(Tone.muted)
                         }
                     }
                     DatePicker("Back on", selection: $date, in: Day(.now).adding(1).start()..., displayedComponents: .date)
                         .padding(.top, 8)
                     if let task = model.squeezed(by: Day(date).start()) {
-                        Text(warning(task)).font(.subheadline).foregroundStyle(Color.mutedInk)
+                        Text(warning(task)).lettering(.small).foregroundStyle(Tone.muted)
                     }
                     Button("Rest until \(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))") {
                         take(until: Day(date).start())

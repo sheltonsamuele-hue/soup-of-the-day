@@ -108,8 +108,8 @@ private final class PictureReader: NSObject, XMLParserDelegate {
             gradients[gradientID] = []
             return
         case "stop":
-            if let color = color(a["stop-color"]) {
-                gradients[gradientID]?.append(Gradient.Stop(color: color, location: number("offset")))
+            if let shade = color(a["stop-color"]) {
+                gradients[gradientID]?.append(Gradient.Stop(color: shade, location: number("offset")))
             }
             return
         case "text":
@@ -262,22 +262,26 @@ enum PathReader {
                 guard let n = numbers(6) else { return nil }
                 let control = point(n, 2), end = point(n, 4)
                 path.addCurve(to: end, control1: point(n, 0), control2: control)
-                (at, nextCubic) = (end, control)
+                at = end
+                nextCubic = control
             case "S":
                 guard let n = numbers(4) else { return nil }
                 let control = point(n, 0), end = point(n, 2)
                 path.addCurve(to: end, control1: mirrored(cubic), control2: control)
-                (at, nextCubic) = (end, control)
+                at = end
+                nextCubic = control
             case "Q":
                 guard let n = numbers(4) else { return nil }
                 let control = point(n, 0), end = point(n, 2)
                 path.addQuadCurve(to: end, control: control)
-                (at, nextQuad) = (end, control)
+                at = end
+                nextQuad = control
             case "T":
                 guard let n = numbers(2) else { return nil }
                 let control = mirrored(quad), end = point(n, 0)
                 path.addQuadCurve(to: end, control: control)
-                (at, nextQuad) = (end, control)
+                at = end
+                nextQuad = control
             case "A":
                 guard let n = numbers(7) else { return nil }
                 let end = point(n, 5)

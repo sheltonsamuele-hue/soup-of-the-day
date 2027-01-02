@@ -17,7 +17,7 @@ struct LaterView: View {
                         Button("Let it go") { close { model.letGo(task) } }
                         Button("Just skip it again") { close { model.hide(task, .laterToday) } }
                     } else {
-                        Text("It will come back on its own.").foregroundStyle(Color.mutedInk)
+                        Text("It will come back on its own.").foregroundStyle(Tone.muted)
                         Button("Later today") { close { model.hide(task, .laterToday) } }
                         Button("Tomorrow") { close { model.hide(task, .days(1)) } }
                         Button("In a week") { close { model.hide(task, .days(7)) } }
@@ -79,14 +79,14 @@ struct ShrinkView: View {
                     .onSubmit(save)
                     .accessibilityIdentifier("stepField")
                 Text("This step comes next. The full task stays on your list.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.mutedInk)
+                    .lettering(.small)
+                    .foregroundStyle(Tone.muted)
                 Button("Do this first", action: save).buttonStyle(SoupButton()).disabled(trimmed.isEmpty)
             }
             .padding(22)
         }
-        .background(Color.linen)
-        .foregroundStyle(Color.iron)
+        .background(Tone.page)
+        .foregroundStyle(Tone.ink)
         .navigationTitle("Start tiny")
         .onAppear { isTyping = true }
     }
@@ -111,7 +111,7 @@ struct HelpView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let over { Text("You’re \(Wording.duration(over)) over. Handing off “\(task.title)” would help most.") }
-                if let helper { Text("Message for \(helper.name)").font(.headline) }
+                if let helper { Text("Message for \(helper.name)").lettering(.bold) }
                 TextField("Message", text: $message, axis: .vertical)
                     .lineLimit(5...12)
                     .textFieldStyle(.roundedBorder)
@@ -119,13 +119,13 @@ struct HelpView: View {
                     .buttonStyle(SoupButton())
                     .disabled(message.isEmpty)
                 Text("You pick the app and send it yourself. Save people who can help in My day.")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.mutedInk)
+                    .lettering(.small)
+                    .foregroundStyle(Tone.muted)
             }
             .padding(22)
         }
-        .background(Color.linen)
-        .foregroundStyle(Color.iron)
+        .background(Tone.page)
+        .foregroundStyle(Tone.ink)
         .navigationTitle("Ask for help")
         .onAppear {
             guard message.isEmpty else { return }

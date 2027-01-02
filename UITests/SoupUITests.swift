@@ -138,6 +138,44 @@ final class SoupUITests: XCTestCase {
         expectCurrent("Paint the fence")
     }
 
+    func testEveryLook() {
+        app.terminate()
+        app.launchArguments = ["-startEmpty", "-sampleDay"]
+        app.launch()
+        app.launchArguments = []
+        let looks = [
+            ("plain", "Plain"), ("trail", "Trail map"), ("night", "Night sky"), ("bold", "Bold shapes"), ("garden", "Greenhouse"),
+            ("books", "Bookshelf"), ("reef", "Coral reef"), ("records", "Record player"), ("handheld", "Handheld"),
+            ("blueprint", "Blueprint"),
+        ]
+        for (id, name) in looks {
+            tap("Settings", timeout: 30)
+            if id == "books" { shot("settings-night") }
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Style'")).firstMatch.tap()
+            if id == "plain" {
+                XCTAssertTrue(app.buttons["Plain. Just today’s schedule"].waitForExistence(timeout: 10), app.debugDescription)
+                shot("looks")
+            }
+            let choice = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name + ". ")).firstMatch
+            for _ in 0..<4 where !(choice.exists && choice.isHittable) { app.swipeUp() }
+            choice.tap()
+            XCTAssertTrue(app.staticTexts["\(name) is on."].waitForExistence(timeout: 10), app.debugDescription)
+            expectCurrent("Call the dentist")
+            shot("look-\(id)")
+            if id == "night" {
+                tap("Star map")
+                sleep(1)
+                shot("shelf-night")
+                tap("Close")
+            }
+        }
+        // The choice is kept.
+        app.terminate()
+        app.launch()
+        expectCurrent("Call the dentist")
+        XCTAssertTrue(app.buttons["Buildings"].exists, app.debugDescription)
+    }
+
     /// Runs against the simulator's real Reminders data.
     func testRemindersAddEditCompleteUndo() {
         tap("Settings", timeout: 30)

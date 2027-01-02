@@ -14,7 +14,7 @@ struct TaskListView: View {
 
     var body: some View {
         SheetPage(title: "All tasks") {
-            List {
+            LookList {
                 if ready.isEmpty && later.isEmpty { Text("No tasks yet.") }
                 if !ready.isEmpty { Section { ForEach(ready) { row($0) } } }
                 if !later.isEmpty { Section("Saved for later") { ForEach(later) { row($0) } } }
@@ -46,7 +46,7 @@ struct TaskListView: View {
             NavigationLink { TaskForm(task: task) } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(task.title)
-                    Text(detail(task)).font(.subheadline).foregroundStyle(Color.mutedInk)
+                    Text(detail(task)).lettering(.small).foregroundStyle(Tone.muted)
                 }
             }
             Menu {

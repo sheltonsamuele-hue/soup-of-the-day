@@ -29,13 +29,13 @@ struct TaskForm: View {
         } else {
             form
                 .scrollContentBackground(.hidden)
-                .background(Color.linen)
+                .background(Tone.page)
                 .navigationTitle("Edit task")
         }
     }
 
     private var form: some View {
-        Form {
+        LookForm {
             Section {
                 TextField("What needs doing?", text: $task.title, axis: .vertical)
                     .focused($isTyping)

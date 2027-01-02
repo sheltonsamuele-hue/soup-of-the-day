@@ -63,13 +63,13 @@ final class NoticeCenter {
     }
 
     /// While a task is being timed, its Done and Stop buttons stay in Notification Center.
-    func showRunning(_ task: SoupTask?) async {
+    func showRunning(_ task: SoupTask?, title: String) async {
         guard access == .granted, let task else {
             center.removeDeliveredNotifications(withIdentifiers: [Self.runningID])
             return
         }
         let content = UNMutableNotificationContent()
-        content.title = "Cooking"
+        content.title = title
         content.body = task.title
         content.categoryIdentifier = Notice.Style.running.rawValue
         content.userInfo = ["task": task.id.uuidString]

@@ -14,7 +14,11 @@ targets:
   SoupOfTheDay:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources:
+      - App
+      - Shared
+      - path: design/styles.js
+        buildPhase: resources
     dependencies:
       - target: SoupWidget
     settings:
@@ -33,13 +37,18 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIAppFonts: &fonts [SoupBooksHead.ttf, SoupDraftBody.ttf, SoupDraftBold.ttf, SoupGardenBody.ttf, SoupGardenBold.ttf, SoupGardenHead.ttf, SoupKitchenBody.ttf, SoupKitchenBold.ttf, SoupKitchenHead.ttf, SoupNightBody.ttf, SoupNightBold.ttf, SoupNightHead.ttf, SoupPixelBody.ttf, SoupPixelBold.ttf, SoupPixelHead.ttf, SoupPlainBody.ttf, SoupPlainBold.ttf, SoupPlainHead.ttf, SoupPosterBody.ttf, SoupPosterBold.ttf, SoupPosterHead.ttf, SoupRecordBody.ttf, SoupRecordBold.ttf, SoupRecordHead.ttf, SoupReefBody.ttf, SoupReefBold.ttf, SoupReefHead.ttf, SoupTrailBody.ttf, SoupTrailBold.ttf, SoupTrailHead.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSRemindersFullAccessUsageDescription: See, add, edit and check off your reminders in Soup of the Day. They stay on this iPhone and in your own Reminders account.
         NSCalendarsFullAccessUsageDescription: Your busy times help estimate how much fits in your day. They stay on this iPhone.
   SoupWidget:
     type: app-extension
     platform: iOS
-    sources: [Widget, Shared]
+    sources:
+      - Widget
+      - Shared
+      - path: design/styles.js
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.soupoftheday.k7m4q2.widget
@@ -53,6 +62,7 @@ targets:
         CFBundleDisplayName: Soup of the Day
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: *fonts
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
   SoupTests:
