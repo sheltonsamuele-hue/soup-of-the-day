@@ -109,6 +109,7 @@ final class SoupUITests: XCTestCase {
         shot("notices")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Add 1:00'")).firstMatch.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove 1:00'")).firstMatch.waitForExistence(timeout: 10))
+        app.navigationBars.buttons["My day"].firstMatch.tap()
         tap("Close")
 
         // Four hours never fit in the standard three and a half hour evening.
