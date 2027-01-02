@@ -384,6 +384,8 @@ final class KitchenModel: ObservableObject {
         } catch {
             problem = error.localizedDescription
         }
+        // The first load can take a while, so show the answer before it finishes.
+        access = reminders.access
         await sync()
     }
 
