@@ -190,7 +190,14 @@ jobs:
           sudo xcode-select -s /Applications/Xcode_16.2.app
           xcodebuild -version
           df -h / | tail -1
-          xcodebuild -downloadPlatform iOS | tail -1
+          # Apple's server sometimes times out.
+          for try in 1 2 3 4 5; do
+            xcodebuild -downloadPlatform iOS 2>&1 | tail -1 | cut -c1-300
+            xcrun simctl list runtimes | grep -q "iOS 18\.[23]" && exit 0
+            sleep 60
+          done
+          echo "error: Apple's iOS download failed 5 times"
+          exit 1
       - name: Build the packaged project
         run: |
           unzip -q dist/SoupOfTheDay-Xcode.zip && cd SoupOfTheDay
